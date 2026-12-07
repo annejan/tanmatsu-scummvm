@@ -65,14 +65,20 @@ def main():
     image[at:at + 64] = sha
     name = a.name.encode()[:14]
     image[at + 65:at + 65 + len(name)] = name  # svm_plugin_head_t.name follows the SHA
-    open(a.out, "wb").write(image)
 
-    end = symbols_end = None
+    symbols = {}
     for line in subprocess.run([a.nm, elf], check=True, capture_output=True, text=True).stdout.splitlines():
         f = line.split()
-        if len(f) == 3 and f[2] == "__plugin_end":
-            symbols_end = int(f[0], 16)
-    end = symbols_end - area if symbols_end else len(image)
+        if len(f) == 3 and f[2] in ("__plugin_file_end", "__plugin_end"):
+            symbols[f[2]] = int(f[0], 16)
+    # objcopy stops at the last byte of data, but the loader reads up to
+    # __plugin_file_end, which is aligned past it: pad to that.
+    file_end = symbols["__plugin_file_end"] - area
+    if len(image) > file_end:
+        sys.exit(f"link_plugin: {len(image)} bytes, more than __plugin_file_end ({file_end})")
+    image += bytes(file_end - len(image))
+    open(a.out, "wb").write(image)
+    end = symbols["__plugin_end"] - area
     print(f"plugin {a.name}: {len(image)} bytes, {end} in memory, area {size}")
 
 
