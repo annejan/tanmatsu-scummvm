@@ -6,13 +6,15 @@ ScummVM for Tanmatsu
 changed. The port adds an OSystem backend for the badge: picture, sound,
 keyboard, pointer, USB mouse and files.
 
-Two engines are built in:
+The engines are plugins: files next to the app on the SD card, which
+the app loads when a game starts (see [Engines as plugins](#engines-as-plugins)).
+There are two:
 
-- **sky**: Beneath a Steel Sky.
-- **scumm**: the SCUMM games up to version 6, for example Monkey Island 1
-  and 2, Indiana Jones and the Fate of Atlantis, Day of the Tentacle and
-  Sam & Max. Versions 7 and 8 (The Dig, Full Throttle, The Curse of Monkey
-  Island) and the Humongous games are not built in: there is no room.
+- **sky.plg**: Beneath a Steel Sky.
+- **scumm.plg**: the SCUMM games up to version 8, for example Monkey
+  Island 1 to 3, Indiana Jones and the Last Crusade and the Fate of
+  Atlantis, Day of the Tentacle, Sam & Max, Full Throttle and The Dig.
+  Not the Humongous games.
 
 Tested on the badge:
 
@@ -23,6 +25,9 @@ Tested on the badge:
 | Monkey Island 2 | Classic version from the Special Edition (GOG) | Plays, with AdLib music. |
 | Day of the Tentacle | Classic version from Day of the Tentacle Remastered (Steam) | Plays, with speech, music and sound. Save and load work. |
 | Maniac Mansion | The one inside Day of the Tentacle | Plays. |
+| Indiana Jones and the Last Crusade | Steam | Plays. |
+| Indiana Jones and the Fate of Atlantis | Steam (CD talkie) | Plays, with speech. |
+| The Dig | Steam | Plays, with the videos, speech and music. |
 
 Game data
 ---------
@@ -38,6 +43,10 @@ The app has no game data. Put each game in a folder of its own in
 Beneath a Steel Sky is freeware: the CD version is on
 [scummvm.org](https://www.scummvm.org/games/).
 
+The engines: the app repository installs them with the app. For a build
+of your own, `make install-plugins` puts them in `/scummvm/engines`. From
+a GitHub release, unpack `scummvm-<device>-engines.zip` in `/scummvm`.
+
 At start, ScummVM looks in `/scummvm` and in its folders, and adds every
 game it finds to its list. A game that is on the list already is skipped.
 Then ScummVM's own launcher opens: choose a game there. "Return to
@@ -46,6 +55,7 @@ the badge's launcher.
 
 The app makes these files and folders in `/scummvm`:
 
+- `engines/`: the engine plugins, when they are not next to the app.
 - `saves/`: saved games.
 - `scummvm.ini`: ScummVM's settings.
 - `log.txt`, `log.old.txt`, `stdout.txt`: logs of a debug build.
@@ -82,6 +92,14 @@ tools/xwb2tracks.py audio/MusicOriginal.xwb monkey1
 
 A copy of the card is faster with a card reader than over badgelink.
 
+### The Steam versions of Indiana Jones and The Dig
+
+Copy the game folder (`INDY3`, `ATLANTIS` or `DIG`, with `VIDEO`) and
+the game's Windows launcher next to it, for example `The Dig.exe`, into
+one folder on the card. The launcher holds the index file (`00.LFL`,
+`ATLANTIS.000`, `DIG.LA0`), and ScummVM reads it from there. The DOS
+`.EXE` files are not needed.
+
 Controls
 --------
 
@@ -113,18 +131,45 @@ make run DEVICE=tanmatsu
 
 Get badgelink with `make badgelink`.
 
-`RELEASE=1` builds Beneath a Steel Sky and SCUMM. Without it, the build
-has a log on the SD card and a crash report, and only Beneath a Steel
-Sky. To choose the engines yourself: `SCUMMVM_ENGINES="sky;scumm"`.
+Then the engines, to `/sd/scummvm/engines`:
+
+```
+make install-plugins DEVICE=tanmatsu RELEASE=1
+```
+
+Without `RELEASE=1`, the build has a log on the SD card and a crash
+report. To choose the engines yourself: `SCUMMVM_ENGINES="sky;scumm;scumm-7-8"`.
+With `-DSCUMMVM_PLUGINS=OFF` (in `IDF_PARAMS`) the engines are built into
+the app, as in version 0.1.0.
 
 ### The size limit
 
 The launcher's AppFS bootloader maps only the first 50 pages of 64 KB of
 an app (`appfsBlMmap()` in badgeteam/appfs). A larger app does not start:
 the screen stays black. So the build refuses an app of more than 3200 KB.
-With both engines the release build is 3109 KB. To get it to fit, the
-build leaves out much of ScummVM: the anti-aliased themes, the help text,
-two of the three OPL emulators, the scalers and the video codecs.
+With the engines built in, Beneath a Steel Sky and SCUMM up to version 6
+were 3109 KB, and there was no room for more. To get that far, the build
+leaves out much of ScummVM: the anti-aliased themes, the help text, two
+of the three OPL emulators, the scalers and the video codecs.
+
+### Engines as plugins
+
+Now the app holds only ScummVM's core, the detection of every engine and
+the backend: 2058 KB in a release build. Each engine is a file
+`<engine>.plg`. When a game starts, the app reads its engine into a fixed
+4 MB area of PSRAM, at `0x48000000`, and runs it from there. ScummVM
+keeps one engine in memory at a time, so one area is enough.
+
+A plugin is linked to run at the address of that area, against the
+app's own symbols (`--just-symbols`). So loading it is a copy, a cache
+sync and its constructors: no relocation and no symbol table. The cost:
+a plugin belongs to one build of the app. Its head holds the SHA-256 of
+the app's ELF file, and the app does not use a plugin of another build.
+`components/scummvm/plugin/` has the linker script and the link step.
+
+The app looks for plugins in `engines/` next to the app (where the app
+repository puts them, on the SD card or in internal flash), then in
+`/sd/scummvm/engines`.
 
 Licences
 --------
@@ -141,6 +186,7 @@ the licence of every other file, and `LICENSES/` has the texts.
 | `port/audio.c`, `port/sdlog.c` (from tanmatsu-duke3d) | BSD-2-Clause |
 | `port/crashlog.c`, `port/usb_mouse.c` | GPL-3.0-or-later |
 | `components/badge_hid` | Unlicense OR CC0-1.0 (Espressif), MIT (chegewara's drivers) |
+| The plugin loader (`port/tanmatsu_plugins.cpp`, `components/scummvm/plugin/`) | GPL-3.0-or-later |
 | `tools/pak.py`, `tools/xwb2tracks.py` | GPL-3.0-or-later |
 | Icons (`metadata/icon*.png`, drawn by `tools/mkicon.py`) | CC0-1.0 |
 
