@@ -105,12 +105,15 @@ static void fatal_message(const char* message) {
     bsp_device_restart_to_launcher();
 }
 
+#define SCUMMVM_SD_MAX_FILES 24
+
 // The BSP owns the SD card. A card that was busy in the launcher a moment ago
 // can need a second try.
 static esp_err_t mount_sd_card(void) {
     esp_err_t err = ESP_FAIL;
     for (int attempt = 0; attempt < 3; attempt++) {
-        err = bsp_storage_mount(BSP_STORAGE_TYPE_SDCARD, SCUMMVM_SD_MOUNT);
+        // Some engines keep all their data files open: Teen Agent has 12.
+        err = bsp_storage_mount_advanced(BSP_STORAGE_TYPE_SDCARD, SCUMMVM_SD_MOUNT, SCUMMVM_SD_MAX_FILES, false);
         if (err == ESP_OK) {
             return ESP_OK;
         }
