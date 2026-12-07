@@ -28,9 +28,19 @@ static char const TAG[] = "graphics";
 #define OVERLAY_HEIGHT 240
 
 static const Graphics::PixelFormat kFormat565(2, 5, 6, 5, 0, 11, 5, 0, 0);
+// Games that draw in 32 bits, such as The Griffon Legend: converted to
+// RGB565 when the picture is shown.
+static const Graphics::PixelFormat kFormat8888(4, 8, 8, 8, 8, 24, 16, 8, 0);
 
 static inline uint16_t rgb565(byte r, byte g, byte b) {
     return (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+}
+
+// A pixel of a 32-bit game picture, in whatever order the game asked for.
+static inline uint16_t color565(const Graphics::PixelFormat& format, uint32 pixel) {
+    byte r, g, b;
+    format.colorToRGB(pixel, r, g, b);
+    return rgb565(r, g, b);
 }
 
 TanmatsuGraphicsManager::TanmatsuGraphicsManager() {
@@ -76,12 +86,13 @@ Common::List<Graphics::PixelFormat> TanmatsuGraphicsManager::getSupportedFormats
     Common::List<Graphics::PixelFormat> list;
     list.push_back(kFormat565);
     list.push_back(Graphics::PixelFormat::createFormatCLUT8());
+    list.push_back(kFormat8888);
     return list;
 }
 
 void TanmatsuGraphicsManager::initSize(uint width, uint height, const Graphics::PixelFormat* format) {
     Graphics::PixelFormat wanted = format ? *format : Graphics::PixelFormat::createFormatCLUT8();
-    if (wanted != kFormat565 && wanted.bytesPerPixel != 1) {
+    if (wanted != kFormat565 && wanted.bytesPerPixel != 1 && wanted.bytesPerPixel != 4) {
         ESP_LOGW(TAG, "Pixel format %s not supported, using 8-bit", wanted.toString().c_str());
         wanted = Graphics::PixelFormat::createFormatCLUT8();
     }
@@ -180,6 +191,11 @@ void TanmatsuGraphicsManager::clearOverlay() {
             const byte* src = (const byte*)_screen.getBasePtr(0, sy);
             for (int x = 0; x < ow; x++) {
                 dst[x] = _palette565[src[x * gw / ow]];
+            }
+        } else if (_screen.format.bytesPerPixel == 4) {
+            const uint32* src = (const uint32*)_screen.getBasePtr(0, sy);
+            for (int x = 0; x < ow; x++) {
+                dst[x] = color565(_screen.format, src[x * gw / ow]);
             }
         } else {
             const uint16_t* src = (const uint16_t*)_screen.getBasePtr(0, sy);
@@ -370,6 +386,12 @@ void TanmatsuGraphicsManager::convertGame(uint16_t* out) {
             for (int x = 0; x < w; x++) {
                 const int sx = x - _shakeX;
                 dst[x]       = (sx < 0 || sx >= w) ? 0 : _palette565[src[sx]];
+            }
+        } else if (_screen.format.bytesPerPixel == 4) {
+            const uint32* src = (const uint32*)_screen.getBasePtr(0, sy);
+            for (int x = 0; x < w; x++) {
+                const int sx = x - _shakeX;
+                dst[x]       = (sx < 0 || sx >= w) ? 0 : color565(_screen.format, src[sx]);
             }
         } else {
             const uint16_t* src = (const uint16_t*)_screen.getBasePtr(0, sy);

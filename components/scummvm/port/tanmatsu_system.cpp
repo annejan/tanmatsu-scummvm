@@ -178,6 +178,9 @@ void OSystem_Tanmatsu::fatalError() {
     // The message must not be covered by a picture still on its way, nor
     // cut short by the stall watch while it waits for a key.
     display_present_wait();
+    // The engine stopped halfway: its sounds may be half made, and must not
+    // be mixed while the message waits for a key.
+    audio_stop();
     crashlog_pause(true);
     if (s_fatal != nullptr) {
         s_fatal("ScummVM stopped with an error.\n\nThe log is in " SCUMMVM_FOLDER " on the SD card.");
