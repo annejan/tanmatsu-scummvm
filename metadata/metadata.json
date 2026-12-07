@@ -1,6 +1,6 @@
 {
   "name": "ScummVM",
-  "description": "ScummVM for point-and-click adventures: Beneath a Steel Sky and the SCUMM games up to version 6, such as Monkey Island 1 and 2. Bring your own data - put each game in a folder of its own in /scummvm on the SD card.",
+  "description": "Point-and-click adventures on ScummVM. Beneath a Steel Sky and the SCUMM games up to version 6 (Monkey Island 1 and 2 - Day of the Tentacle - Maniac Mansion). Bring your own data - put each game in a folder of its own in /scummvm on the SD card.",
   "repository_url": "https://github.com/annejan/tanmatsu-scummvm",
   "categories": [
     "games"
