@@ -18,8 +18,10 @@
 
 #include "scummvm_tanmatsu.h"
 
+#include <dirent.h>
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 
 // Upstream's header prints an int32 with %d.
 #pragma GCC diagnostic push
@@ -28,11 +30,12 @@
 #pragma GCC diagnostic pop
 #include "base/plugins.h"
 #include "common/fs.h"
-#include "common/hashmap.h"
 
 #include "esp_app_desc.h"
 #include "esp_attr.h"
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "hal/cache_hal.h"
 #include "svm_plugin_head.h"
 
@@ -56,6 +59,38 @@ static const char* const s_plugin_dirs[] = {
     "/int/apps/com.annejan.scummvm/engines",
     SCUMMVM_DIR "/engines",
 };
+
+// ---- File access, on a stack in internal RAM ----
+//
+// ScummVM's task has its stack in PSRAM. Internal flash (/int) switches the
+// cache off while it reads, and with it PSRAM: a task with its stack there
+// must not touch /int. So every plugin file is read by a short task of its
+// own, with its stack in internal RAM, while ScummVM's task waits.
+
+struct InternalCall {
+    void (*fn)(void*);
+    void*        arg;
+    TaskHandle_t waiter;
+};
+
+static void internal_call_task(void* p) {
+    InternalCall* call = (InternalCall*)p;
+    call->fn(call->arg);
+    xTaskNotifyGive(call->waiter);
+    vTaskDelete(NULL);
+}
+
+static bool run_on_internal_stack(void (*fn)(void*), void* arg) {
+    InternalCall call = {fn, arg, xTaskGetCurrentTaskHandle()};
+    // xTaskCreate takes the stack from internal RAM.
+    if (xTaskCreatePinnedToCore(internal_call_task, "svm-plugin-io", 8192, &call, uxTaskPriorityGet(NULL), NULL,
+                                xPortGetCoreID()) != pdPASS) {
+        ESP_LOGE(TAG, "no memory for the plugin task");
+        return false;
+    }
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    return true;
+}
 
 // The whole SHA-256 of the app's ELF file. Not esp_app_get_elf_sha256():
 // that gives only the first CONFIG_APP_RETRIEVE_LEN_ELF_SHA (9) digits.
@@ -102,6 +137,88 @@ static bool read_head(FILE* f, const char* path, svm_plugin_head_t* head) {
     return true;
 }
 
+// Finds the plugins of this build: one per name, the first directory wins.
+#define MAX_PLUGINS 32
+struct ScanJob {
+    char paths[MAX_PLUGINS][128];
+    int  count;
+};
+
+static bool is_plugin_name(const char* name) {
+    size_t n = strlen(name);
+    return n > 4 && strcasecmp(name + n - 4, ".plg") == 0;
+}
+
+static void scan_job(void* arg) {
+    ScanJob* job = (ScanJob*)arg;
+    job->count   = 0;
+    for (const char* dir : s_plugin_dirs) {
+        DIR* d = opendir(dir);
+        if (!d) {
+            continue;
+        }
+        struct dirent* e;
+        while ((e = readdir(d)) != NULL && job->count < MAX_PLUGINS) {
+            if (!is_plugin_name(e->d_name)) {
+                continue;
+            }
+            bool seen = false;
+            for (int i = 0; i < job->count && !seen; i++) {
+                const char* other = strrchr(job->paths[i], '/') + 1;
+                seen              = strcasecmp(other, e->d_name) == 0;
+            }
+            if (seen) {
+                continue;
+            }
+            char* path = job->paths[job->count];
+            snprintf(path, sizeof(job->paths[0]), "%s/%s", dir, e->d_name);
+            FILE*             f = fopen(path, "rb");
+            svm_plugin_head_t h;
+            bool              ok = f && read_head(f, path, &h);
+            if (f) {
+                fclose(f);
+            }
+            if (ok) {
+                ESP_LOGI(TAG, "%s", path);
+                job->count++;
+            }
+        }
+        closedir(d);
+    }
+}
+
+// Reads a plugin into the area.
+struct LoadJob {
+    const char* path;
+    size_t      file_size;
+    size_t      mem_size;
+    bool        ok;
+};
+
+static void load_job(void* arg) {
+    LoadJob* job = (LoadJob*)arg;
+    job->ok      = false;
+    FILE* f      = fopen(job->path, "rb");
+    if (!f) {
+        ESP_LOGE(TAG, "%s: cannot open", job->path);
+        return;
+    }
+    svm_plugin_head_t h;
+    if (read_head(f, job->path, &h)) {
+        job->file_size = h.file_end - h.link_address;
+        job->mem_size  = h.end - h.link_address;
+        size_t got     = fread(scummvm_plugin_area, 1, job->file_size, f);
+        if (got == job->file_size) {
+            job->ok = true;
+        } else {
+            ESP_LOGE(TAG, "%s: read %u of %u bytes", job->path, (unsigned)got, (unsigned)job->file_size);
+        }
+    }
+    fclose(f);
+}
+
+// ---- The plugin ----
+
 class TanmatsuPlugin;
 static TanmatsuPlugin* s_loaded = nullptr;  // the plugin in the area
 
@@ -120,8 +237,6 @@ class TanmatsuPlugin : public DynamicPlugin {
     bool _inArea = false;
 };
 
-static void unload_area();
-
 bool TanmatsuPlugin::loadPlugin() {
     if (s_loaded && s_loaded != this) {
         ESP_LOGW(TAG, "a second plugin while one is loaded: unloading the first");
@@ -131,32 +246,21 @@ bool TanmatsuPlugin::loadPlugin() {
         return true;
     }
     Common::String path = _filename.toString(Common::Path::kNativeSeparator);
-    FILE*          f    = fopen(path.c_str(), "rb");
-    if (!f) {
-        ESP_LOGE(TAG, "%s: cannot open", path.c_str());
+    LoadJob        job  = {path.c_str(), 0, 0, false};
+    if (!run_on_internal_stack(load_job, &job) || !job.ok) {
+        // Whatever is in the area now is not a plugin.
+        memset(scummvm_plugin_area, 0, sizeof(svm_plugin_head_t));
         return false;
     }
-    svm_plugin_head_t h;
-    if (!read_head(f, path.c_str(), &h)) {
-        fclose(f);
-        return false;
-    }
-    size_t file_size = h.file_end - h.link_address;
-    size_t mem_size  = h.end - h.link_address;
-    size_t got       = fread(scummvm_plugin_area, 1, file_size, f);
-    fclose(f);
-    if (got != file_size) {
-        ESP_LOGE(TAG, "%s: read %u of %u bytes", path.c_str(), (unsigned)got, (unsigned)file_size);
-        return false;
-    }
-    memset(scummvm_plugin_area + file_size, 0, mem_size - file_size);
+    memset(scummvm_plugin_area + job.file_size, 0, job.mem_size - job.file_size);
     // The code went in through the data cache: write it out to PSRAM, and
     // drop whatever the instruction cache still has of the last plugin.
-    cache_hal_writeback_addr((uint32_t)scummvm_plugin_area, mem_size);
-    cache_hal_invalidate_addr((uint32_t)scummvm_plugin_area, mem_size);
+    cache_hal_writeback_addr((uint32_t)scummvm_plugin_area, job.mem_size);
+    cache_hal_invalidate_addr((uint32_t)scummvm_plugin_area, job.mem_size);
     _inArea  = true;
     s_loaded = this;
-    ESP_LOGI(TAG, "%s: loaded, %u bytes (%u with .bss)", path.c_str(), (unsigned)file_size, (unsigned)mem_size);
+    ESP_LOGI(TAG, "%s: loaded, %u bytes (%u with .bss)", path.c_str(), (unsigned)job.file_size,
+             (unsigned)job.mem_size);
 
     for (const svm_plugin_func_t* c = head()->ctors; c < head()->ctors_end; c++) {
         (*c)();
@@ -171,16 +275,12 @@ void TanmatsuPlugin::unloadPlugin() {
         for (const svm_plugin_func_t* d = head()->dtors_end; d > head()->dtors;) {
             (*--d)();
         }
-        unload_area();
-        _inArea = false;
+        _inArea  = false;
+        s_loaded = nullptr;
+        // Leave nothing that looks like a plugin: a stale call into the area
+        // then crashes at once instead of running the last engine's code.
+        memset(scummvm_plugin_area, 0, sizeof(svm_plugin_head_t));
     }
-}
-
-static void unload_area() {
-    s_loaded = nullptr;
-    // Leave nothing that looks like a plugin: a stale call into the area
-    // then crashes at once instead of running the last engine's code.
-    memset(scummvm_plugin_area, 0, sizeof(svm_plugin_head_t));
 }
 
 DynamicPlugin::VoidFunc TanmatsuPlugin::findSymbol(const char* symbol) {
@@ -205,37 +305,17 @@ class TanmatsuPluginProvider : public FilePluginProvider {
   public:
     // Every plugin of this app build, once per engine.
     PluginList getPlugins() override {
-        PluginList                     list;
-        Common::HashMap<Common::String, bool, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> seen;
-        for (const char* dir : s_plugin_dirs) {
-            Common::FSNode   node{Common::Path(dir)};
-            Common::FSList files;
-            if (!node.isDirectory() || !node.getChildren(files, Common::FSNode::kListFilesOnly)) {
-                continue;
-            }
-            for (const Common::FSNode& file : files) {
-                Common::String name = file.getName();
-                if (!isPluginFilename(file) || seen.contains(name)) {
-                    continue;
-                }
-                Common::String path = file.getPath().toString(Common::Path::kNativeSeparator);
-                FILE*          f    = fopen(path.c_str(), "rb");
-                svm_plugin_head_t h;
-                bool           ok = f && read_head(f, path.c_str(), &h);
-                if (f) {
-                    fclose(f);
-                }
-                if (!ok) {
-                    continue;
-                }
-                seen[name] = true;
-                ESP_LOGI(TAG, "%s", path.c_str());
-                list.push_back(createPlugin(file));
+        PluginList list;
+        ScanJob*   job = new ScanJob;
+        if (run_on_internal_stack(scan_job, job)) {
+            for (int i = 0; i < job->count; i++) {
+                // No FSNode: that may stat() the file, on this task's stack.
+                list.push_back(new TanmatsuPlugin(Common::Path(job->paths[i], '/')));
             }
         }
+        delete job;
         if (list.empty()) {
-            ESP_LOGW(TAG, "no engine plugins of this build in /sd/apps/com.annejan.scummvm/engines or %s/engines",
-                     SCUMMVM_DIR);
+            ESP_LOGW(TAG, "no engine plugins of this build next to the app or in %s/engines", SCUMMVM_DIR);
         }
         return list;
     }
@@ -243,9 +323,7 @@ class TanmatsuPluginProvider : public FilePluginProvider {
   protected:
     Plugin* createPlugin(const Common::FSNode& node) const override { return new TanmatsuPlugin(node.getPath()); }
 
-    bool isPluginFilename(const Common::FSNode& node) const override {
-        return node.getName().hasSuffixIgnoreCase(".plg");
-    }
+    bool isPluginFilename(const Common::FSNode& node) const override { return is_plugin_name(node.getName().c_str()); }
 };
 
 void tanmatsu_add_plugin_provider() {
