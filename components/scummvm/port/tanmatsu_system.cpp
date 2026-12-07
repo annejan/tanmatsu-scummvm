@@ -223,7 +223,14 @@ static void heartbeat_task(void* arg) {
 }
 #endif
 
+#ifdef DYNAMIC_MODULES
+void tanmatsu_add_plugin_provider();  // tanmatsu_plugins.cpp
+#endif
+
 static void main_task(void* arg) {
+#ifdef DYNAMIC_MODULES
+    tanmatsu_add_plugin_provider();
+#endif
     int res = scummvm_main(s_argc, s_argv);
     ESP_LOGI(TAG, "scummvm_main returned %d", res);
     // No g_system->destroy(): it deletes the timer manager while the timer

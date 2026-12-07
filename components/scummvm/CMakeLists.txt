@@ -15,6 +15,14 @@
 # To change the engines: -DSCUMMVM_ENGINES="sky;scumm" on the cmake command
 # line, or SCUMMVM_ENGINES in the Makefile. The configure step runs again by
 # itself when the list or the pinned commit changes.
+#
+# With SCUMMVM_PLUGINS (the default), every engine is a plugin: a file
+# <engine>.plg next to the app on the SD card, loaded into PSRAM when a game
+# starts. The app itself then holds only ScummVM's core, the detection of
+# every engine and the backend, and stays below the 50-page AppFS limit
+# however many engines there are. The plugins are linked in the main
+# project's CMakeLists.txt, after the app, because a plugin is linked
+# against the app's own addresses (see plugin/plugin.ld).
 
 set(S ${CMAKE_CURRENT_LIST_DIR}/scummvm)
 
@@ -29,11 +37,12 @@ set(port_srcs
     port/tanmatsu_graphics.cpp
     port/tanmatsu_mixer.cpp
     port/tanmatsu_mutex.cpp
+    port/tanmatsu_plugins.cpp
     port/tanmatsu_system.cpp
 )
 
-set(requires badge-bsp badge_hid bootloader_support esp_driver_ppa esp_lcd esp_mm esp_pm esp_timer esp_app_format
-    freertos pax-gfx)
+set(requires badge-bsp badge_hid bootloader_support esp_driver_ppa esp_hw_support esp_lcd esp_mm esp_pm esp_timer
+    esp_app_format freertos hal pax-gfx)
 
 if(CMAKE_BUILD_EARLY_EXPANSION)
     # The first pass only collects the requirements.
@@ -45,13 +54,21 @@ endif()
 # bootloader maps no more (see partition_tables/16M.csv). With SCUMM the
 # release build fits (49 pages), the debug build does not, so a debug build
 # has Beneath a Steel Sky only unless asked for more.
-if(SCUMMVM_RELEASE)
+option(SCUMMVM_PLUGINS "Build the engines as plugins for the SD card" ON)
+if(SCUMMVM_PLUGINS)
+    set(engines_default "sky;scumm;scumm-7-8")
+elseif(SCUMMVM_RELEASE)
     set(engines_default "sky;scumm")
 else()
     set(engines_default "sky")
 endif()
 set(SCUMMVM_ENGINES "${engines_default}" CACHE STRING "ScummVM engines to build in")
 set(SCUMMVM_DISABLED_SUBENGINES "scumm-7-8;he" CACHE STRING "Sub-engines to leave out")
+# A sub-engine that is asked for in SCUMMVM_ENGINES is not left out.
+set(disabled_subengines ${SCUMMVM_DISABLED_SUBENGINES})
+if(disabled_subengines)
+    list(REMOVE_ITEM disabled_subengines ${SCUMMVM_ENGINES})
+endif()
 
 # Everything that the badge has no use for, or no room for. The fonts,
 # scalers and video codecs are the big ones.
@@ -78,8 +95,8 @@ set(configure_flags
 )
 string(REPLACE ";" "," engines_csv "${SCUMMVM_ENGINES}")
 list(APPEND configure_flags --enable-engine=${engines_csv})
-if(SCUMMVM_DISABLED_SUBENGINES)
-    string(REPLACE ";" "," subengines_csv "${SCUMMVM_DISABLED_SUBENGINES}")
+if(disabled_subengines)
+    string(REPLACE ";" "," subengines_csv "${disabled_subengines}")
     list(APPEND configure_flags --disable-engine=${subengines_csv})
 endif()
 
@@ -88,7 +105,7 @@ set(CFG ${CMAKE_BINARY_DIR}/scummvm-config)
 file(MAKE_DIRECTORY ${CFG})
 execute_process(COMMAND git -C ${S} rev-parse HEAD OUTPUT_VARIABLE scummvm_head OUTPUT_STRIP_TRAILING_WHITESPACE
     ERROR_QUIET)
-set(stamp_text "${scummvm_head} ${configure_flags}")
+set(stamp_text "${scummvm_head} ${configure_flags} plugins=${SCUMMVM_PLUGINS}")
 set(stamp_file ${CFG}/configure.stamp)
 set(old_stamp "")
 if(EXISTS ${stamp_file})
@@ -111,6 +128,20 @@ if(NOT old_stamp STREQUAL stamp_text OR NOT EXISTS ${CFG}/config.h)
     # The POSIX parts of upstream's file layer (backends/module.mk asks for
     # POSIX), and nothing else of a POSIX system.
     file(APPEND ${CFG}/config.mk "POSIX = 1\n")
+    if(SCUMMVM_PLUGINS)
+        # Upstream's configure builds plugins only for the hosts it knows.
+        # Make every engine a plugin by hand, the way configure would: in
+        # config.mk for the build rules, in config.h for the plugin code.
+        # One engine at a time is in memory (UNCACHED_PLUGINS): the plugin
+        # area of port/tanmatsu_plugins.cpp has room for one.
+        file(READ ${CFG}/config.mk mk)
+        string(REGEX REPLACE "(ENABLE_[A-Z0-9_]+) = STATIC_PLUGIN" "\\1 = DYNAMIC_PLUGIN" mk "${mk}")
+        file(WRITE ${CFG}/config.mk "${mk}")
+        file(READ ${CFG}/config.h h)
+        string(REPLACE "#undef DYNAMIC_MODULES"
+            "#define DYNAMIC_MODULES\n#define UNCACHED_PLUGINS\n#define PLUGIN_SUFFIX \".plg\"" h "${h}")
+        file(WRITE ${CFG}/config.h "${h}")
+    endif()
     file(WRITE ${stamp_file} "${stamp_text}")
 endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${S}/configure ${CMAKE_CURRENT_LIST_DIR}/print.mk)
@@ -147,9 +178,46 @@ endforeach()
 list(LENGTH upstream_srcs n)
 message(STATUS "ScummVM: ${n} upstream sources for ${SCUMMVM_ENGINES}")
 
+# The plugins and their sources. An object that the main program has
+# already (the SCUMM engine's file layer, which its detection uses too) is
+# left out of the plugin: the plugin uses the main program's.
+set(scummvm_plugins "")
+if(SCUMMVM_PLUGINS)
+    execute_process(COMMAND make -s -f Makefile -f ${CMAKE_CURRENT_LIST_DIR}/print.mk print-plugins
+        WORKING_DIRECTORY ${CFG} OUTPUT_VARIABLE plugins_text ERROR_VARIABLE plugins_text
+        RESULT_VARIABLE res OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(NOT res EQUAL 0)
+        message(FATAL_ERROR "Could not get ScummVM's plugin list")
+    endif()
+    string(REPLACE "\n" ";" plugin_lines "${plugins_text}")
+    foreach(line ${plugin_lines})
+        separate_arguments(words UNIX_COMMAND "${line}")
+        list(POP_FRONT words name)
+        set(srcs "")
+        foreach(obj ${words})
+            if(obj IN_LIST objs)
+                continue()
+            endif()
+            string(REGEX REPLACE "\\.o$" "" base ${obj})
+            if(EXISTS ${S}/${base}.cpp)
+                list(APPEND srcs ${S}/${base}.cpp)
+            elseif(EXISTS ${S}/${base}.c)
+                list(APPEND srcs ${S}/${base}.c)
+            else()
+                message(FATAL_ERROR "ScummVM: no source for ${obj}")
+            endif()
+        endforeach()
+        set(plugin_srcs_${name} ${srcs})
+        list(APPEND scummvm_plugins ${name})
+        list(LENGTH srcs n)
+        message(STATUS "ScummVM: plugin ${name}, ${n} sources")
+    endforeach()
+endif()
+
 idf_component_register(
     SRCS ${upstream_srcs} ${port_srcs}
     INCLUDE_DIRS port
+    PRIV_INCLUDE_DIRS plugin
     PRIV_REQUIRES ${requires}
     LDFRAGMENTS linker.lf
 )
@@ -192,6 +260,47 @@ set_source_files_properties(${port_cpp_srcs} PROPERTIES COMPILE_OPTIONS "${scumm
 
 if(SCUMMVM_RELEASE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE SCUMMVM_RELEASE)
+endif()
+
+# ---- Engine plugins ----
+#
+# Each plugin is a static library here, compiled like the rest of ScummVM
+# but with -O2 (it runs from PSRAM, and its size no longer counts against
+# AppFS). The main project's CMakeLists.txt links it after the app
+# (plugin/link_plugin.py). The app must keep every function a plugin calls:
+# plugin_externs.rsp lists them for the app's link.
+set(SCUMMVM_PLUGIN_AREA_KB 4096 CACHE STRING "Size of the PSRAM area that holds the engine plugin")
+if(scummvm_plugins)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE SCUMMVM_PLUGIN_AREA_KB=${SCUMMVM_PLUGIN_AREA_KB})
+    set(plugin_libs "")
+    set(plugin_targets "")
+    foreach(name ${scummvm_plugins})
+        add_library(svm_plugin_${name} STATIC EXCLUDE_FROM_ALL ${plugin_srcs_${name}})
+        set_source_files_properties(${plugin_srcs_${name}} PROPERTIES COMPILE_OPTIONS "${scummvm_opts};-w;-O2")
+        if(SCUMMVM_RELEASE)
+            target_compile_definitions(svm_plugin_${name} PRIVATE SCUMMVM_RELEASE)
+        endif()
+        list(APPEND plugin_libs $<TARGET_FILE:svm_plugin_${name}>)
+        list(APPEND plugin_targets svm_plugin_${name})
+    endforeach()
+    add_library(svm_plugin_head OBJECT EXCLUDE_FROM_ALL plugin/plugin_head.c)
+    target_include_directories(svm_plugin_head PRIVATE plugin)
+
+    idf_build_get_property(python PYTHON)
+    get_filename_component(tool_dir ${CMAKE_C_COMPILER} DIRECTORY)
+    set(nm ${tool_dir}/riscv32-esp-elf-nm)
+    set(externs ${CMAKE_CURRENT_BINARY_DIR}/plugin_externs.rsp)
+    add_custom_command(OUTPUT ${externs}
+        COMMAND ${python} ${CMAKE_CURRENT_LIST_DIR}/plugin/plugin_externs.py --nm ${nm} --out ${externs} ${plugin_libs}
+        DEPENDS ${CMAKE_CURRENT_LIST_DIR}/plugin/plugin_externs.py ${plugin_targets}
+        COMMENT "Listing what the ScummVM plugins use from the app"
+        VERBATIM)
+    add_custom_target(svm_plugin_externs DEPENDS ${externs})
+
+    # For the main project's CMakeLists.txt
+    set_property(GLOBAL PROPERTY SCUMMVM_PLUGINS ${scummvm_plugins})
+    set_property(GLOBAL PROPERTY SCUMMVM_PLUGIN_EXTERNS ${externs})
+    set_property(GLOBAL PROPERTY SCUMMVM_PLUGIN_DIR ${CMAKE_CURRENT_LIST_DIR}/plugin)
 endif()
 
 # exit() goes back to the launcher (port/tanmatsu_system.cpp).

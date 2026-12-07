@@ -4,7 +4,7 @@ DEVICE ?= tanmatsu
 # Application metadata (see metadata/metadata.json)
 APP_SLUG ?= com.annejan.scummvm
 APP_TITLE ?= ScummVM
-APP_REVISION ?= 1
+APP_REVISION ?= 2
 APP_DIR ?= /int/apps/$(APP_SLUG)
 
 # Build parameters
@@ -79,6 +79,17 @@ install-metadata:
 	./badgelink.sh fs upload $(APP_DIR)/icon64.png ../../metadata/icon64.png
 
 .PHONY: run
+# The engine plugins of the build to /sd/scummvm/engines (for a build that
+# is not from the app repository, which puts them next to the app).
+PLUGIN_DIR ?= /sd/scummvm/engines
+.PHONY: install-plugins
+install-plugins:
+	# fs mkdir makes the folder, but its answer times out: stat decides.
+	cd badgelink/tools; ./badgelink.sh fs stat $(PLUGIN_DIR) >/dev/null 2>&1 || \
+		./badgelink.sh fs mkdir $(PLUGIN_DIR) >/dev/null 2>&1 || ./badgelink.sh fs stat $(PLUGIN_DIR) >/dev/null
+	cd badgelink/tools; for f in ../../$(BUILD)/plugins/*.plg; do \
+		./badgelink.sh fs upload $(PLUGIN_DIR)/$$(basename $$f) $$f || exit 1; done
+
 run:
 	cd badgelink/tools; ./badgelink.sh start $(APP_SLUG)
 
