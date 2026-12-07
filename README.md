@@ -8,13 +8,19 @@ keyboard, pointer, USB mouse and files.
 
 The engines are plugins: files next to the app on the SD card, which
 the app loads when a game starts (see [Engines as plugins](#engines-as-plugins)).
-There are two:
+There are four:
 
 - **sky.plg**: Beneath a Steel Sky.
 - **scumm.plg**: the SCUMM games up to version 8, for example Monkey
   Island 1 to 3, Indiana Jones and the Last Crusade and the Fate of
   Atlantis, Day of the Tentacle, Sam & Max, Full Throttle and The Dig.
   Not the Humongous games.
+- **agi.plg**: the early Sierra games with a text parser, for example
+  King's Quest 1 to 3, Space Quest 1 and 2 and Police Quest 1.
+- **sci.plg**: the Sierra games of SCI 0 to 1.1, for example King's
+  Quest 1 (remake) and 4 to 6, Space Quest 1 (remake) and 3 to 5, Police
+  Quest 1 (remake) to 3. Not the SCI32 games: King's Quest 7, Space
+  Quest 6, Police Quest 4, Gabriel Knight and later.
 
 Tested on the badge:
 
@@ -28,6 +34,9 @@ Tested on the badge:
 | Indiana Jones and the Last Crusade | Steam | Plays. |
 | Indiana Jones and the Fate of Atlantis | Steam (CD talkie) | Plays, with speech. |
 | The Dig | Steam | Plays, with the videos, speech and music. |
+| King's Quest 1 (SCI remake) | King's Quest Collection (Steam) | Plays. |
+| King's Quest 5 | King's Quest Collection (Steam), Windows CD version | Plays, with speech. |
+| Space Quest 1 | Space Quest Collection (Steam), AGI version | Plays. |
 
 ### What is not there (yet)
 
@@ -36,14 +45,17 @@ Tested on the badge:
 - **SCUMM games not tested yet**: The Curse of Monkey Island and Full
   Throttle (SCUMM 7 and 8, like The Dig, which works), Sam & Max Hit the
   Road, Loom and Zak McKracken.
+- **The SCI32 games** (King's Quest 7, Space Quest 6, Police Quest 4,
+  Gabriel Knight and later): ScummVM builds them only with its high
+  resolution support, which this build leaves out.
 - **Other ScummVM engines**: not built yet. Each one would be a plugin of
-  its own; only its detection goes into the app, which has 17 of its 50
-  pages free. Candidates:
+  its own. Its detection goes into the app, which has 10 of its 50 pages
+  free: AGI and SCI added 491 KB to it, mostly their tables of games
+  (273 KB) and the core code that they use. Candidates:
 
   | Group | Engines | Games |
   |---|---|---|
   | Freeware, data free on [scummvm.org](https://www.scummvm.org/games/) | `lure`, `queen`, `drascula`, `dreamweb`, `teenagent`, `soltys` | Lure of the Temptress, Flight of the Amazon Queen, Drascula, DreamWeb, Teen Agent, Soltys |
-  | Sierra | `agi`, `sci` | King's Quest, Space Quest, Police Quest, Leisure Suit Larry, Gabriel Knight and more |
   | Others | `agos`, `kyra`, `sword1`, `sword2`, `tinsel`, `saga` | Simon the Sorcerer, The Legend of Kyrandia, Broken Sword 1 and 2, Discworld, Inherit the Earth |
 
   Some engines need a library that the build leaves out now (zlib, MP3,
@@ -179,7 +191,7 @@ of the three OPL emulators, the scalers and the video codecs.
 ### Engines as plugins
 
 Now the app holds only ScummVM's core, the detection of every engine and
-the backend: 2058 KB in a release build. Each engine is a file
+the backend: 2548 KB in a release build. Each engine is a file
 `<engine>.plg`. When a game starts, the app reads its engine into a fixed
 4 MB area of PSRAM, at `0x48000000`, and runs it from there. ScummVM
 keeps one engine in memory at a time, so one area is enough.
