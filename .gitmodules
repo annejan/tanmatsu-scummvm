@@ -1,0 +1,4 @@
+[submodule "components/scummvm/scummvm"]
+	shallow = true
+	path = components/scummvm/scummvm
+	url = https://github.com/scummvm/scummvm

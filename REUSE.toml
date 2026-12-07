@@ -1,0 +1,72 @@
+version = 1
+
+# ScummVM for Tanmatsu. ScummVM is under the GPL version 3 or later, and so
+# is the port. A few files that the port copied from other Tanmatsu ports,
+# and the USB HID component, have more permissive licences; their own SPDX
+# headers say which. This file covers the files without a header.
+#
+# When more than one entry matches a file, the last one counts. So the
+# entries go from the whole to the part.
+
+# The app, its build glue and its metadata.
+[[annotations]]
+path = [
+    "main/**",
+    "metadata/**",
+    "components/scummvm/**",
+    "partition_tables/**",
+    "sdkconfigs/**",
+    "Makefile",
+    "CMakeLists.txt",
+    "dependencies.lock",
+    "esp_idf_project_configuration.json",
+    "README.md",
+    "REUSE.toml",
+    ".gitignore",
+    ".gitmodules",
+    ".github/**",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Anne Jan Brouwer"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The licence text: the GPL version 3.
+[[annotations]]
+path = ["LICENSE", "metadata/LICENSE"]
+precedence = "override"
+SPDX-FileCopyrightText = "2007 Free Software Foundation, Inc."
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The icons are original art, drawn by tools/mkicon.py.
+[[annotations]]
+path = "metadata/icon*.png"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Anne Jan Brouwer"
+SPDX-License-Identifier = "CC0-1.0"
+
+# USB keyboard and mouse support, from Espressif's HID host example and
+# chegewara's drivers, by way of the other Tanmatsu ports. The source files
+# have their own headers.
+[[annotations]]
+path = "components/badge_hid/**"
+precedence = "closest"
+SPDX-FileCopyrightText = ["2022-2025 Espressif Systems (Shanghai) CO LTD", "2024-2025 chegewara", "2026 Anne Jan Brouwer"]
+SPDX-License-Identifier = "Unlicense OR CC0-1.0"
+
+# ScummVM, a git submodule: https://github.com/scummvm/scummvm
+# The whole is under the GPL version 3 or later (its COPYING file). Some
+# parts are under other licences that the GPL allows, and its LICENSES
+# folder has those texts; a few files carry their own SPDX header.
+[[annotations]]
+path = "components/scummvm/scummvm/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "The ScummVM Team"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The copyright line of this one file reads as an invalid year range to the
+# reuse tool ("2001\""). Its header gives the GPL version 3 or later.
+[[annotations]]
+path = "components/scummvm/scummvm/engines/glk/agt/os_glk.cpp"
+precedence = "override"
+SPDX-FileCopyrightText = "The ScummVM Team"
+SPDX-License-Identifier = "GPL-3.0-or-later"

@@ -1,0 +1,31 @@
+# ScummVM keeps a lot of static data without start values (the OPL
+# emulators' tables, engine state). Internal SRAM is better used for the
+# picture, the audio block and the stacks, so ScummVM's .bss goes to PSRAM.
+# Needs CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y.
+#
+# ESP-IDF's own extram_bss scheme lives in esp_wifi's linker.lf, which is only
+# part of the build when Wi-Fi is, so this component brings its own.
+#
+# The port's own files keep their static data in internal RAM: the audio
+# block and the display state are used all the time, and from other tasks.
+# A name here is the name of a source file without its ending.
+
+[scheme:svm_extram_bss]
+entries:
+    bss -> extern_ram
+    common -> extern_ram
+
+[mapping:scummvm]
+archive: libscummvm.a
+entries:
+    if ESP_ALLOW_BSS_SEG_EXTERNAL_MEMORY = y:
+        * (svm_extram_bss)
+        audio (default)
+        crashlog (default)
+        display (default)
+        sdlog (default)
+        usb_mouse (default)
+        tanmatsu_events (default)
+        tanmatsu_graphics (default)
+        tanmatsu_mixer (default)
+        tanmatsu_system (default)

@@ -1,0 +1,177 @@
+// SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// ScummVM's backend for the Tanmatsu and Konsool badges: the parts that
+// talk to each other. Included only by the port's C++ files, which are
+// compiled with ScummVM's own include folders and config.h.
+
+#pragma once
+
+#include "common/scummsys.h"
+
+#include "backends/fs/fs-factory.h"
+#include "backends/graphics/graphics.h"
+#include "backends/mixer/mixer.h"
+#include "common/mutex.h"
+#include "common/events.h"
+#include "common/queue.h"
+#include "graphics/surface.h"
+
+#include "scummvm_tanmatsu.h"
+
+// ---- Files (tanmatsu_fs.cpp) ----
+
+class TanmatsuFilesystemFactory : public FilesystemFactory {
+protected:
+    AbstractFSNode* makeRootFileNode() const override;
+    AbstractFSNode* makeCurrentDirectoryFileNode() const override;
+    AbstractFSNode* makeFileNodePath(const Common::String& path) const override;
+};
+
+// ---- Mutexes (tanmatsu_mutex.cpp) ----
+
+Common::MutexInternal* createTanmatsuMutex();
+
+// ---- Sound (tanmatsu_mixer.cpp) ----
+
+class TanmatsuMixerManager : public MixerManager {
+public:
+    ~TanmatsuMixerManager() override;
+    void init() override;
+    void suspendAudio() override;
+    int  resumeAudio() override;
+
+    bool suspended() const { return _audioSuspended; }
+    void mix(byte* buffer, uint bytes);
+};
+
+/// The longest mixer call since the last time this was asked, in µs.
+int32_t tanmatsu_mixer_worst_us(void);
+
+// ---- Picture (tanmatsu_graphics.cpp) ----
+
+class TanmatsuEvents;
+
+class TanmatsuGraphicsManager : public GraphicsManager {
+public:
+    TanmatsuGraphicsManager();
+    ~TanmatsuGraphicsManager() override;
+
+    bool hasFeature(OSystem::Feature f) const override;
+    void setFeatureState(OSystem::Feature f, bool enable) override;
+    bool getFeatureState(OSystem::Feature f) const override;
+
+    Graphics::PixelFormat              getScreenFormat() const override { return _screen.format; }
+    Common::List<Graphics::PixelFormat> getSupportedFormats() const override;
+
+    void initSize(uint width, uint height, const Graphics::PixelFormat* format = nullptr) override;
+    int  getScreenChangeID() const override { return _screenChangeID; }
+
+    void                       beginGFXTransaction() override {}
+    OSystem::TransactionError  endGFXTransaction() override { return OSystem::kTransactionSuccess; }
+
+    int16 getHeight() const override { return _screen.h; }
+    int16 getWidth() const override { return _screen.w; }
+
+    void setPalette(const byte* colors, uint start, uint num) override;
+    void grabPalette(byte* colors, uint start, uint num) const override;
+
+    void               copyRectToScreen(const void* buf, int pitch, int x, int y, int w, int h) override;
+    Graphics::Surface* lockScreen() override { return &_screen; }
+    void               unlockScreen() override {}
+    void               fillScreen(uint32 col) override;
+    void               fillScreen(const Common::Rect& r, uint32 col) override;
+    void               updateScreen() override;
+    void               setShakePos(int shakeXOffset, int shakeYOffset) override;
+    void               setFocusRectangle(const Common::Rect& rect) override {}
+    void               clearFocusRectangle() override {}
+
+    void                  showOverlay(bool inGUI) override;
+    void                  hideOverlay() override;
+    bool                  isOverlayVisible() const override { return _overlayVisible; }
+    Graphics::PixelFormat getOverlayFormat() const override { return _overlay.format; }
+    void                  clearOverlay() override;
+    void                  grabOverlay(Graphics::Surface& surface) const override;
+    void                  copyRectToOverlay(const void* buf, int pitch, int x, int y, int w, int h) override;
+    int16                 getOverlayHeight() const override { return _overlay.h; }
+    int16                 getOverlayWidth() const override { return _overlay.w; }
+
+    bool showMouse(bool visible) override;
+    void warpMouse(int x, int y) override;
+    void setMouseCursor(const void* buf, uint w, uint h, int hotspotX, int hotspotY, uint32 keycolor,
+                        const Graphics::PixelFormat* format, const byte* mask, frac_t scaleX,
+                        frac_t scaleY) override;
+    void setCursorPalette(const byte* colors, uint start, uint num) override;
+
+    /// Where warpMouse() reports the new pointer position.
+    void setEvents(TanmatsuEvents* events) { _events = events; }
+
+    /// The pointer, in the coordinates of what is shown (game or overlay).
+    Common::Point mousePos() const { return Common::Point(_mouseX, _mouseY); }
+    /// Moves the pointer by a step, keeps it on the picture. True when it moved.
+    bool moveMouse(int dx, int dy);
+    /// The size of what is shown now: the overlay or the game.
+    int16 shownWidth() const { return _overlayVisible ? _overlay.w : _screen.w; }
+    int16 shownHeight() const { return _overlayVisible ? _overlay.h : _screen.h; }
+
+private:
+    void     convertGame(uint16_t* out);
+    void     drawCursor(uint16_t* out, int width, int height);
+    uint16_t cursorColor(uint32 pixel, bool* transparent) const;
+    void     setPresentSize(int width, int height);
+
+    Graphics::Surface _screen;
+    Graphics::Surface _overlay;
+    uint16_t          _palette565[256];
+    byte              _paletteRGB[256 * 3];
+    uint16_t          _cursorPalette565[256];
+    bool              _cursorPaletteEnabled = false;
+    bool              _overlayVisible       = false;
+    bool              _overlayInGUI         = false;
+    int               _screenChangeID       = 0;
+    int               _shakeX = 0, _shakeY = 0;
+
+    // The cursor, as ScummVM gave it.
+    Graphics::Surface     _cursor;
+    byte*                 _cursorMask = nullptr;
+    uint32                _cursorKey  = 0;
+    int                   _cursorHotX = 0, _cursorHotY = 0;
+    bool                  _cursorVisible = false;
+    int                   _mouseX = 0, _mouseY = 0;
+
+    // Two pictures for the panel: one is drawn while the other is presented.
+    uint16_t* _out[2]      = {nullptr, nullptr};
+    int       _outIndex    = 0;
+    int       _outWidth    = 0;
+    int       _outHeight   = 0;
+    uint32    _lastPresent = 0;
+
+    TanmatsuEvents* _events = nullptr;
+};
+
+// ---- Input (tanmatsu_events.cpp) ----
+
+class TanmatsuEvents {
+public:
+    explicit TanmatsuEvents(TanmatsuGraphicsManager* gfx) : _gfx(gfx) {}
+    void start();
+    bool pollEvent(Common::Event& event);
+    /// After warpMouse(): tell the event manager where the pointer is.
+    void queueMouseMove();
+
+private:
+    void pumpKeyboard();
+    void pumpPointerKeys();
+    void pumpMouse();
+    void queueKey(Common::EventType type, Common::KeyCode code, uint16 ascii);
+    void queueButton(Common::EventType type);
+
+    TanmatsuGraphicsManager*  _gfx;
+    Common::Queue<Common::Event> _queue;
+    byte   _modifiers  = 0;
+    uint32 _lastPump   = 0;
+    float  _speed      = 0.0f;  // of the pointer under the arrow keys, pixels per ms
+    float  _restX = 0.0f, _restY = 0.0f;  // fractions of a pixel not moved yet
+    int    _mouseRestX = 0, _mouseRestY = 0;
+    uint8_t _mouseButtons = 0;  // of the USB mouse, at the last poll
+};

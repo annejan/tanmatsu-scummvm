@@ -1,0 +1,256 @@
+// SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// ScummVM's OSystem for the Tanmatsu and Konsool badges. Built on upstream's
+// modular backend, like the null backend (backends/platform/null/null.cpp)
+// and espressif/esp32-scummvm (backends/platform/esp32/main/main.cpp), with
+// the badge's picture, sound, input and files from the other port files.
+
+#define FORBIDDEN_SYMBOL_ALLOW_ALL
+
+#include "tanmatsu_backend.h"
+
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <time.h>
+
+#include "backends/events/default/default-events.h"
+#include "backends/modular-backend.h"
+#include "backends/saves/default/default-saves.h"
+#include "backends/timer/default/default-timer.h"
+#include "base/main.h"
+#include "common/config-manager.h"
+
+#include "bsp/device.h"
+#include "crashlog.h"
+#include "display.h"
+#include "esp_app_desc.h"
+#include "esp_heap_caps.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "sdlog.h"
+
+static char const TAG[] = "scummvm";
+
+// ScummVM's call stack. The engines and the GUI keep large objects on it,
+// so it is big, and in PSRAM (CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY).
+#define MAIN_STACK_SIZE (256 * 1024)
+
+// How often ScummVM's timers run: the engines' music and animation
+// callbacks. 10 ms, as the SDL backend's timer.
+#define TIMER_PERIOD_MS 10
+
+static scummvm_fatal_fn s_fatal = nullptr;
+
+// Set when ScummVM ends: the timer task stops calling into ScummVM.
+static volatile bool s_stopping = false;
+
+class OSystem_Tanmatsu : public ModularMixerBackend, public ModularGraphicsBackend, Common::EventSource {
+public:
+    OSystem_Tanmatsu() { _fsFactory = new TanmatsuFilesystemFactory(); }
+    ~OSystem_Tanmatsu() override { delete _events; }
+
+    void initBackend() override;
+    bool pollEvent(Common::Event& event) override { return _events->pollEvent(event); }
+
+    Common::MutexInternal* createMutex() override { return createTanmatsuMutex(); }
+    uint32                 getMillis(bool skipRecord = false) override {
+        return (uint32)(esp_timer_get_time() / 1000);
+    }
+    void delayMillis(uint msecs) override;
+    void getTimeAndDate(TimeDate& td, bool skipRecord = false) const override;
+
+    void quit() override;
+    void fatalError() override;
+    void logMessage(LogMessageType::Type type, const char* message) override;
+    void addSysArchivesToSearchSet(Common::SearchSet& s, int priority) override;
+
+protected:
+    Common::Path getDefaultConfigFileName() override { return Common::Path(SCUMMVM_DIR "/scummvm.ini"); }
+    Common::Path getDefaultLogFileName() override { return Common::Path(); }
+
+private:
+    static void timerTask(void* arg);
+
+    TanmatsuEvents* _events = nullptr;
+};
+
+void OSystem_Tanmatsu::timerTask(void* arg) {
+    DefaultTimerManager* timers = (DefaultTimerManager*)arg;
+    TickType_t           last   = xTaskGetTickCount();
+    while (!s_stopping) {
+        vTaskDelayUntil(&last, pdMS_TO_TICKS(TIMER_PERIOD_MS) > 0 ? pdMS_TO_TICKS(TIMER_PERIOD_MS) : 1);
+        if (!s_stopping) {
+            timers->handler();
+        }
+    }
+    vTaskDelete(NULL);
+}
+
+void OSystem_Tanmatsu::initBackend() {
+    mkdir(SCUMMVM_DIR "/saves", 0777);
+
+    DefaultTimerManager* timers = new DefaultTimerManager();
+    _timerManager               = timers;
+    _eventManager               = new DefaultEventManager(this);
+    _savefileManager            = new DefaultSaveFileManager(Common::Path(SCUMMVM_DIR "/saves"));
+
+    TanmatsuGraphicsManager* gfx = new TanmatsuGraphicsManager();
+    _graphicsManager             = gfx;
+    _events                      = new TanmatsuEvents(gfx);
+    gfx->setEvents(_events);
+    _events->start();
+
+    _mixerManager = new TanmatsuMixerManager();
+    _mixerManager->init();
+
+    ConfMan.registerDefault("savepath", Common::Path(SCUMMVM_DIR "/saves"));
+    ConfMan.registerDefault("themepath", Common::Path(SCUMMVM_DIR "/data"));
+    ConfMan.registerDefault("extrapath", Common::Path(SCUMMVM_DIR "/data"));
+    ConfMan.registerDefault("browser_lastpath", Common::Path(SCUMMVM_DIR));
+
+    // Core 0: the timers are short, and core 1 has the audio and the
+    // present tasks.
+    xTaskCreatePinnedToCore(timerTask, "svm-timer", 8192, timers, 6, NULL, 0);
+
+    BaseBackend::initBackend();
+}
+
+void OSystem_Tanmatsu::delayMillis(uint msecs) {
+    // The FreeRTOS tick can be longer than what is asked: never sleep 0
+    // ticks for a non-zero delay, which would spin.
+    TickType_t ticks = pdMS_TO_TICKS(msecs);
+    if (ticks == 0 && msecs > 0) {
+        ticks = 1;
+    }
+    vTaskDelay(ticks);
+}
+
+void OSystem_Tanmatsu::getTimeAndDate(TimeDate& td, bool skipRecord) const {
+    time_t    now = time(nullptr);
+    struct tm t;
+    localtime_r(&now, &t);
+    td.tm_sec  = t.tm_sec;
+    td.tm_min  = t.tm_min;
+    td.tm_hour = t.tm_hour;
+    td.tm_mday = t.tm_mday;
+    td.tm_mon  = t.tm_mon;
+    td.tm_year = t.tm_year;
+    td.tm_wday = t.tm_wday;
+}
+
+static void back_to_launcher() {
+    s_stopping = true;
+    fflush(stdout);
+#ifndef SCUMMVM_RELEASE
+    sdlog_stop();
+#endif
+    bsp_device_restart_to_launcher();
+}
+
+// exit() anywhere in ScummVM or an engine: back to the launcher, never a
+// reset into the same app.
+extern "C" void __wrap_exit(int code) {
+    ESP_LOGW(TAG, "exit(%d)", code);
+    back_to_launcher();
+    for (;;) {
+        vTaskDelay(portMAX_DELAY);
+    }
+}
+
+void OSystem_Tanmatsu::quit() {
+    ESP_LOGI(TAG, "Quit");
+    back_to_launcher();
+}
+
+void OSystem_Tanmatsu::fatalError() {
+    ESP_LOGE(TAG, "Fatal error");
+    s_stopping = true;
+    // The message must not be covered by a picture still on its way, nor
+    // cut short by the stall watch while it waits for a key.
+    display_present_wait();
+    crashlog_pause(true);
+    if (s_fatal != nullptr) {
+        s_fatal("ScummVM stopped with an error.\n\nThe log is in " SCUMMVM_FOLDER " on the SD card.");
+    }
+    back_to_launcher();
+}
+
+void OSystem_Tanmatsu::logMessage(LogMessageType::Type type, const char* message) {
+    // stdout is a file on the SD card in a debug build (main/main.c).
+    FILE* out = (type == LogMessageType::kError || type == LogMessageType::kWarning) ? stderr : stdout;
+    fputs(message, out);
+    if (type == LogMessageType::kError) {
+        fflush(out);
+#ifndef SCUMMVM_RELEASE
+        sdlog_printf("ScummVM error: %s", message);
+        sdlog_flush();
+#endif
+    }
+}
+
+void OSystem_Tanmatsu::addSysArchivesToSearchSet(Common::SearchSet& s, int priority) {
+    // Engine data files and themes, should a game or the player want them.
+    s.add("tanmatsu-data", new Common::FSDirectory(Common::Path(SCUMMVM_DIR "/data"), 4), priority);
+}
+
+// ---- Start ----
+
+static int                s_argc = 0;
+static const char* const* s_argv = nullptr;
+
+#ifndef SCUMMVM_RELEASE
+// Every 5 seconds: free memory and the worst mixer call. A port that dies
+// quietly leaves this as its last word.
+static void heartbeat_task(void* arg) {
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(5000));
+        ESP_LOGI(TAG, "heartbeat: internal %u free (%u largest), psram %u free (%u largest), mixer worst %ld us",
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                 (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
+                 (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM), (long)tanmatsu_mixer_worst_us());
+    }
+}
+#endif
+
+static void main_task(void* arg) {
+    int res = scummvm_main(s_argc, s_argv);
+    ESP_LOGI(TAG, "scummvm_main returned %d", res);
+    // No g_system->destroy(): it deletes the timer manager while the timer
+    // task may be in it, and the restart frees everything anyway.
+    back_to_launcher();
+    vTaskDelete(NULL);
+}
+
+extern "C" void scummvm_tanmatsu_start(int argc, const char* const* argv, scummvm_fatal_fn fatal) {
+    s_argc  = argc;
+    s_argv  = argv;
+    s_fatal = fatal;
+
+    const esp_app_desc_t* app = esp_app_get_description();
+    char                  sha[17];
+    esp_app_get_elf_sha256(sha, sizeof(sha));
+    ESP_LOGI(TAG, "%s %s, build %s %s, elf %s", app->project_name, app->version, app->date, app->time, sha);
+
+    g_system = new OSystem_Tanmatsu();
+
+#ifndef SCUMMVM_RELEASE
+    xTaskCreatePinnedToCore(heartbeat_task, "svm-heartbeat", 3072, NULL, 2, NULL, 1);
+    crashlog_watch();
+#endif
+
+    StaticTask_t* tcb   = (StaticTask_t*)heap_caps_calloc(1, sizeof(StaticTask_t), MALLOC_CAP_INTERNAL);
+    StackType_t*  stack = (StackType_t*)heap_caps_malloc(MAIN_STACK_SIZE, MALLOC_CAP_SPIRAM);
+    if (tcb == nullptr || stack == nullptr ||
+        xTaskCreateStaticPinnedToCore(main_task, "scummvm", MAIN_STACK_SIZE, NULL, 5, stack, tcb, 0) == NULL) {
+        crashlog_pause(true);
+        if (fatal != nullptr) {
+            fatal("Not enough memory to start ScummVM.");
+        }
+        back_to_launcher();
+    }
+}

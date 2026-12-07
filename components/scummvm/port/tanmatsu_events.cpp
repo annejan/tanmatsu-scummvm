@@ -1,0 +1,290 @@
+// SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Input for ScummVM on the badge. The games are point-and-click, and most
+// players have no mouse with them, so the keyboard drives the pointer:
+//
+//   arrow keys        move the pointer (faster the longer they are held)
+//   left space bar    left mouse button
+//   right space bar   right mouse button
+//   middle space bar  the space key
+//   purple diamond    ScummVM's menu (save, load, options, quit)
+//   red cross .. blue cloud (F1 to F5), Esc, Enter, Backspace, Tab: themselves
+//   volume keys       the speaker volume
+//
+// Letters, digits and punctuation come as the characters the keyboard
+// makes (the BSP's keyboard events, AltGr included); the other keys come
+// from the scancodes. A USB mouse (port/usb_mouse.c) works next to all
+// this.
+
+#define FORBIDDEN_SYMBOL_ALLOW_ALL
+
+#include "tanmatsu_backend.h"
+
+#include "audio.h"
+#include "bsp/input.h"
+#include "crashlog.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
+#include "usb_mouse.h"
+
+static char const TAG[] = "events";
+
+static QueueHandle_t s_input = nullptr;
+
+static uint32 now_ms() {
+    return (uint32)(esp_timer_get_time() / 1000);
+}
+
+void TanmatsuEvents::start() {
+    if (bsp_input_get_queue(&s_input) != ESP_OK) {
+        ESP_LOGE(TAG, "No input queue");
+        s_input = nullptr;
+    }
+    usb_mouse_start();
+    _lastPump = now_ms();
+}
+
+void TanmatsuEvents::queueKey(Common::EventType type, Common::KeyCode code, uint16 ascii) {
+    Common::Event event;
+    event.type        = type;
+    event.kbd.keycode = code;
+    event.kbd.ascii   = ascii;
+    event.kbd.flags   = _modifiers;
+    _queue.push(event);
+}
+
+void TanmatsuEvents::queueButton(Common::EventType type) {
+    Common::Event event;
+    event.type  = type;
+    event.mouse = _gfx->mousePos();
+    _queue.push(event);
+}
+
+void TanmatsuEvents::queueMouseMove() {
+    Common::Event event;
+    event.type  = Common::EVENT_MOUSEMOVE;
+    event.mouse = _gfx->mousePos();
+    _queue.push(event);
+}
+
+// The keys that are not characters, by scancode. The arrows are not here:
+// they move the pointer.
+struct ScancodeKey {
+    uint16_t        scancode;
+    Common::KeyCode key;
+    uint16          ascii;
+};
+
+static const ScancodeKey kScancodeKeys[] = {
+    {BSP_INPUT_SCANCODE_ESC, Common::KEYCODE_ESCAPE, Common::ASCII_ESCAPE},
+    {BSP_INPUT_SCANCODE_BACKSPACE, Common::KEYCODE_BACKSPACE, Common::ASCII_BACKSPACE},
+    {BSP_INPUT_SCANCODE_TAB, Common::KEYCODE_TAB, Common::ASCII_TAB},
+    {BSP_INPUT_SCANCODE_ENTER, Common::KEYCODE_RETURN, Common::ASCII_RETURN},
+    {BSP_INPUT_SCANCODE_ESCAPED_KPENTER, Common::KEYCODE_KP_ENTER, Common::ASCII_RETURN},
+    {BSP_INPUT_SCANCODE_F1, Common::KEYCODE_F1, Common::ASCII_F1},
+    {BSP_INPUT_SCANCODE_F2, Common::KEYCODE_F2, Common::ASCII_F2},
+    {BSP_INPUT_SCANCODE_F3, Common::KEYCODE_F3, Common::ASCII_F3},
+    {BSP_INPUT_SCANCODE_F4, Common::KEYCODE_F4, Common::ASCII_F4},
+    {BSP_INPUT_SCANCODE_F5, Common::KEYCODE_F5, Common::ASCII_F5},
+    // F6 (purple diamond) opens ScummVM's menu: see below.
+    {BSP_INPUT_SCANCODE_F7, Common::KEYCODE_F7, Common::ASCII_F7},
+    {BSP_INPUT_SCANCODE_F8, Common::KEYCODE_F8, Common::ASCII_F8},
+    {BSP_INPUT_SCANCODE_F9, Common::KEYCODE_F9, Common::ASCII_F9},
+    {BSP_INPUT_SCANCODE_F10, Common::KEYCODE_F10, Common::ASCII_F10},
+    {BSP_INPUT_SCANCODE_F11, Common::KEYCODE_F11, Common::ASCII_F11},
+    {BSP_INPUT_SCANCODE_F12, Common::KEYCODE_F12, Common::ASCII_F12},
+    {BSP_INPUT_SCANCODE_ESCAPED_GREY_DEL, Common::KEYCODE_DELETE, 0},
+    {BSP_INPUT_SCANCODE_ESCAPED_GREY_HOME, Common::KEYCODE_HOME, 0},
+    {BSP_INPUT_SCANCODE_ESCAPED_GREY_END, Common::KEYCODE_END, 0},
+    {BSP_INPUT_SCANCODE_ESCAPED_GREY_PGUP, Common::KEYCODE_PAGEUP, 0},
+    {BSP_INPUT_SCANCODE_ESCAPED_GREY_PGDN, Common::KEYCODE_PAGEDOWN, 0},
+};
+
+static byte modifiers_of(uint32_t bsp) {
+    byte flags = 0;
+    if (bsp & BSP_INPUT_MODIFIER_SHIFT) flags |= Common::KBD_SHIFT;
+    if (bsp & BSP_INPUT_MODIFIER_CTRL) flags |= Common::KBD_CTRL;
+    if (bsp & BSP_INPUT_MODIFIER_ALT) flags |= Common::KBD_ALT;
+    if (bsp & BSP_INPUT_MODIFIER_SUPER) flags |= Common::KBD_META;
+    if (bsp & BSP_INPUT_MODIFIER_CAPSLOCK) flags |= Common::KBD_CAPS;
+    return flags;
+}
+
+void TanmatsuEvents::pumpKeyboard() {
+    if (s_input == nullptr) {
+        return;
+    }
+    bsp_input_event_t in;
+    while (xQueueReceive(s_input, &in, 0) == pdTRUE) {
+        switch (in.type) {
+            case INPUT_EVENT_TYPE_KEYBOARD: {
+                _modifiers = modifiers_of(in.args_keyboard.modifiers);
+                // Only printable characters. Space comes from the middle
+                // space bar, the control characters from the scancodes.
+                const unsigned char c = (unsigned char)in.args_keyboard.utf8[0];
+                if (c > ' ' && c < 0x7f && in.args_keyboard.utf8[1] == '\0') {
+                    Common::KeyCode code = (Common::KeyCode)((c >= 'A' && c <= 'Z') ? c - 'A' + 'a' : c);
+                    queueKey(Common::EVENT_KEYDOWN, code, c);
+                    queueKey(Common::EVENT_KEYUP, code, c);
+                }
+                break;
+            }
+            case INPUT_EVENT_TYPE_SCANCODE: {
+                const uint16_t raw      = (uint16_t)in.args_scancode.scancode;
+                const bool     released = (raw & BSP_INPUT_SCANCODE_RELEASE_MODIFIER) != 0;
+                const uint16_t code     = raw & ~BSP_INPUT_SCANCODE_RELEASE_MODIFIER;
+                if (code == BSP_INPUT_SCANCODE_F6) {
+                    if (!released) {
+                        Common::Event event;
+                        event.type = Common::EVENT_MAINMENU;
+                        _queue.push(event);
+                    }
+                    break;
+                }
+                for (const ScancodeKey& key : kScancodeKeys) {
+                    if (key.scancode == code) {
+                        queueKey(released ? Common::EVENT_KEYUP : Common::EVENT_KEYDOWN, key.key, key.ascii);
+                        break;
+                    }
+                }
+                break;
+            }
+            case INPUT_EVENT_TYPE_NAVIGATION: {
+                const bool down = in.args_navigation.state;
+                _modifiers      = modifiers_of(in.args_navigation.modifiers);
+                switch (in.args_navigation.key) {
+                    case BSP_INPUT_NAVIGATION_KEY_SPACE_L:
+                        queueButton(down ? Common::EVENT_LBUTTONDOWN : Common::EVENT_LBUTTONUP);
+                        break;
+                    case BSP_INPUT_NAVIGATION_KEY_SPACE_R:
+                        queueButton(down ? Common::EVENT_RBUTTONDOWN : Common::EVENT_RBUTTONUP);
+                        break;
+                    case BSP_INPUT_NAVIGATION_KEY_SPACE_M:
+                        queueKey(down ? Common::EVENT_KEYDOWN : Common::EVENT_KEYUP, Common::KEYCODE_SPACE, ' ');
+                        break;
+                    case BSP_INPUT_NAVIGATION_KEY_VOLUME_UP:
+                        if (down) audio_set_volume(audio_get_volume() + 5);
+                        break;
+                    case BSP_INPUT_NAVIGATION_KEY_VOLUME_DOWN:
+                        if (down) audio_set_volume(audio_get_volume() - 5);
+                        break;
+                    default:
+                        break;
+                }
+                break;
+            }
+            default:
+                break;
+        }
+    }
+}
+
+// The arrow keys move the pointer. Polled, not taken from events: the
+// speed follows how long a key is held, and a key that is held sends no
+// events. Speeds are in game pixels per millisecond: a tap moves one
+// pixel, a held key crosses a 320-pixel picture in about 1.5 s.
+void TanmatsuEvents::pumpPointerKeys() {
+    const uint32 now = now_ms();
+    uint32       dt  = now - _lastPump;
+    _lastPump        = now;
+    if (dt > 100) {
+        dt = 100;
+    }
+    bool up = false, down = false, left = false, right = false;
+    bsp_input_read_navigation_key(BSP_INPUT_NAVIGATION_KEY_UP, &up);
+    bsp_input_read_navigation_key(BSP_INPUT_NAVIGATION_KEY_DOWN, &down);
+    bsp_input_read_navigation_key(BSP_INPUT_NAVIGATION_KEY_LEFT, &left);
+    bsp_input_read_navigation_key(BSP_INPUT_NAVIGATION_KEY_RIGHT, &right);
+    const int dirx = (right ? 1 : 0) - (left ? 1 : 0);
+    const int diry = (down ? 1 : 0) - (up ? 1 : 0);
+    if (dirx == 0 && diry == 0) {
+        _speed = 0.0f;
+        _restX = _restY = 0.0f;
+        return;
+    }
+    if (_speed == 0.0f) {
+        // First step of a press: one pixel at once, so a tap is precise.
+        _speed = 0.03f;
+        _restX = (float)dirx;
+        _restY = (float)diry;
+    } else {
+        _speed += 0.0006f * dt;  // accelerate
+        if (_speed > 0.25f) {
+            _speed = 0.25f;
+        }
+        _restX += dirx * _speed * dt;
+        _restY += diry * _speed * dt;
+    }
+    const int dx = (int)_restX;
+    const int dy = (int)_restY;
+    _restX -= dx;
+    _restY -= dy;
+    if ((dx != 0 || dy != 0) && _gfx->moveMouse(dx, dy)) {
+        queueMouseMove();
+    }
+}
+
+// A USB mouse. Its counts are in panel pixels, about two and a half to a
+// game pixel: divide by 2 and keep the remainder.
+void TanmatsuEvents::pumpMouse() {
+    int     dx = 0, dy = 0, wheel = 0;
+    uint8_t buttons = 0, changed = 0;
+    if (!usb_mouse_poll(&dx, &dy, &wheel, &buttons, &changed)) {
+        return;
+    }
+    _mouseRestX += dx;
+    _mouseRestY += dy;
+    const int mx = _mouseRestX / 2;
+    const int my = _mouseRestY / 2;
+    _mouseRestX -= mx * 2;
+    _mouseRestY -= my * 2;
+    if ((mx != 0 || my != 0) && _gfx->moveMouse(mx, my)) {
+        queueMouseMove();
+    }
+    // badge_hid latches presses and releases between two polls. A button in
+    // "changed" whose state is the same as last time went both ways: a
+    // click (down and up) or a release and a new press.
+    static const Common::EventType kDown[3] = {Common::EVENT_LBUTTONDOWN, Common::EVENT_RBUTTONDOWN,
+                                               Common::EVENT_MBUTTONDOWN};
+    static const Common::EventType kUp[3]   = {Common::EVENT_LBUTTONUP, Common::EVENT_RBUTTONUP,
+                                               Common::EVENT_MBUTTONUP};
+    for (int i = 0; i < 3; i++) {
+        const uint8_t bit = 1 << i;
+        if (!(changed & bit)) {
+            continue;
+        }
+        const bool now = (buttons & bit) != 0;
+        const bool was = (_mouseButtons & bit) != 0;
+        if (now != was) {
+            queueButton(now ? kDown[i] : kUp[i]);
+        } else if (now) {
+            queueButton(kUp[i]);
+            queueButton(kDown[i]);
+        } else {
+            queueButton(kDown[i]);
+            queueButton(kUp[i]);
+        }
+    }
+    _mouseButtons = buttons;
+    if (wheel > 0) queueButton(Common::EVENT_WHEELUP);
+    if (wheel < 0) queueButton(Common::EVENT_WHEELDOWN);
+}
+
+bool TanmatsuEvents::pollEvent(Common::Event& event) {
+    // Every engine asks for events in its main loop: proof of life for the
+    // stall watch (port/crashlog.c).
+    crashlog_progress();
+    if (_queue.empty()) {
+        pumpKeyboard();
+        pumpPointerKeys();
+        pumpMouse();
+    }
+    if (_queue.empty()) {
+        return false;
+    }
+    event = _queue.pop();
+    return true;
+}
