@@ -149,6 +149,11 @@ void app_main(void) {
         return;
     }
 
+    // The app repository may have put the app, and its engines, in internal
+    // flash: /int/apps/<slug>/engines. Without it, the engines come from the
+    // SD card.
+    esp_err_t int_res = bsp_storage_mount(BSP_STORAGE_TYPE_INTERNAL, "/int");
+
     mkdir(SCUMMVM_DIR, 0777);
 #ifndef SCUMMVM_RELEASE
     // The P4 has no serial console on the Tanmatsu: keep the log on the card.
@@ -179,6 +184,9 @@ void app_main(void) {
 #endif
 
     show_screen("Looking for games...", "Purple diamond: menu, with Quit");
+    if (int_res != ESP_OK) {
+        ESP_LOGW(TAG, "No internal storage at /int: %s", esp_err_to_name(int_res));
+    }
     ESP_LOGI(TAG, "Starting ScummVM");
 #ifndef SCUMMVM_RELEASE
     sdlog_flush();
