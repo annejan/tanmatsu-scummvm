@@ -29,6 +29,30 @@ Tested on the badge:
 | Indiana Jones and the Fate of Atlantis | Steam (CD talkie) | Plays, with speech. |
 | The Dig | Steam | Plays, with the videos, speech and music. |
 
+### What is not there (yet)
+
+- **The Humongous games** (SCUMM HE: Putt-Putt, Freddi Fish, Backyard
+  sports and others): not built.
+- **SCUMM games not tested yet**: The Curse of Monkey Island and Full
+  Throttle (SCUMM 7 and 8, like The Dig, which works), Sam & Max Hit the
+  Road, Loom and Zak McKracken.
+- **Other ScummVM engines**: not built yet. Each one would be a plugin of
+  its own; only its detection goes into the app, which has 17 of its 50
+  pages free. Candidates:
+
+  | Group | Engines | Games |
+  |---|---|---|
+  | Freeware, data free on [scummvm.org](https://www.scummvm.org/games/) | `lure`, `queen`, `drascula`, `dreamweb`, `teenagent`, `soltys` | Lure of the Temptress, Flight of the Amazon Queen, Drascula, DreamWeb, Teen Agent, Soltys |
+  | Sierra | `agi`, `sci` | King's Quest, Space Quest, Police Quest, Leisure Suit Larry, Gabriel Knight and more |
+  | Others | `agos`, `kyra`, `sword1`, `sword2`, `tinsel`, `saga` | Simon the Sorcerer, The Legend of Kyrandia, Broken Sword 1 and 2, Discworld, Inherit the Earth |
+
+  Some engines need a library that the build leaves out now (zlib, MP3,
+  Vorbis, FLAC), for compressed data or sound.
+- **Left out of ScummVM itself**, for room and speed: the anti-aliased
+  GUI themes, the help text, MT-32 emulation, two of the three OPL
+  emulators (only DOSBox's), the scalers, OpenGL and the video codecs
+  other than the ones the engines bring.
+
 Game data
 ---------
 
