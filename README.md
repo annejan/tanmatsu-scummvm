@@ -19,8 +19,10 @@ Tested on the badge:
 | Game | Version | Result |
 |---|---|---|
 | Beneath a Steel Sky | CD 1.2 (Steam) | Plays, with speech and music. Save, load and quit work. |
-| The Secret of Monkey Island | Classic version from the Special Edition (GOG) | Plays. No music: this is the CD version, and its music is CD audio. |
+| The Secret of Monkey Island | Classic version from the Special Edition (GOG) | Plays, with the CD music made from the Special Edition's music (see below). |
 | Monkey Island 2 | Classic version from the Special Edition (GOG) | Plays, with AdLib music. |
+| Day of the Tentacle | Classic version from Day of the Tentacle Remastered (Steam) | Plays, with speech, music and sound. Save and load work. |
+| Maniac Mansion | The one inside Day of the Tentacle | Plays. |
 
 Game data
 ---------
@@ -36,8 +38,11 @@ The app has no game data. Put each game in a folder of its own in
 Beneath a Steel Sky is freeware: the CD version is on
 [scummvm.org](https://www.scummvm.org/games/).
 
-At start, the app shows the folders in `/scummvm`. Select one with the
-arrow keys and push Enter. ScummVM then finds the game in that folder.
+At start, ScummVM looks in `/scummvm` and in its folders, and adds every
+game it finds to its list. A game that is on the list already is skipped.
+Then ScummVM's own launcher opens: choose a game there. "Return to
+Launcher" in ScummVM's menu comes back to that list, and Quit goes back to
+the badge's launcher.
 
 The app makes these files and folders in `/scummvm`:
 
@@ -45,13 +50,37 @@ The app makes these files and folders in `/scummvm`:
 - `scummvm.ini`: ScummVM's settings.
 - `log.txt`, `log.old.txt`, `stdout.txt`: logs of a debug build.
 
-### Monkey Island 1 and 2 from the Special Edition
+### The classic games in the Special Editions and Remastered
 
-The Special Editions hold the classic games. ScummVM can read the classic
-game straight from `Monkey1.pak` or `monkey2.pak`, but these files are
-1.2 GB and 0.5 GB. The classic files in them are only 4.8 MB and 9.1 MB.
-To take them out, use a tool that reads Double Fine's "KAPL" pak files.
-Take the files in `classic/en/` and put them in a folder on the card.
+The Special Editions of Monkey Island 1 and 2 and Day of the Tentacle
+Remastered hold the classic games. ScummVM can read the whole data file,
+but that is 1.2 GB (`Monkey1.pak`), 0.5 GB (`monkey2.pak`) or 2.7 GB
+(`tenta.cle`). The classic files in them are 4.8 MB, 9.1 MB and 280 MB.
+`tools/pak.py` takes them out:
+
+```
+tools/pak.py extract Monkey1.pak classic/ monkey1
+tools/pak.py extract monkey2.pak classic/ monkey2
+tools/pak.py extract tenta.cle   classic/ tentacle
+tools/pak.py extract tenta.cle   maniac/  tentacle/maniac
+```
+
+The last line gives Maniac Mansion, which runs on a computer in Day of the
+Tentacle. ScummVM also finds it as a game of its own. Copy the folders to
+`/scummvm` on the card. ScummVM does not know these files, but it finds
+the games by their file names.
+
+The classic Monkey Island 1 is the CD version: its music was CD audio.
+The Special Edition has that music in `audio/MusicOriginal.xwb`, mostly in
+WMA, which ScummVM does not play. `tools/xwb2tracks.py` makes CD tracks of
+it with ffmpeg: `track0.wav` to `track24.wav`, 59 MB. Put them next to
+`monkey1.000`:
+
+```
+tools/xwb2tracks.py audio/MusicOriginal.xwb monkey1
+```
+
+A copy of the card is faster with a card reader than over badgelink.
 
 Controls
 --------
@@ -112,6 +141,7 @@ the licence of every other file, and `LICENSES/` has the texts.
 | `port/audio.c`, `port/sdlog.c` (from tanmatsu-duke3d) | BSD-2-Clause |
 | `port/crashlog.c`, `port/usb_mouse.c` | GPL-3.0-or-later |
 | `components/badge_hid` | Unlicense OR CC0-1.0 (Espressif), MIT (chegewara's drivers) |
+| `tools/pak.py`, `tools/xwb2tracks.py` | GPL-3.0-or-later |
 | Icons (`metadata/icon*.png`, drawn by `tools/mkicon.py`) | CC0-1.0 |
 
 Beneath a Steel Sky, Monkey Island and the other games are not part of this
