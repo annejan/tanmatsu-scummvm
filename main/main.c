@@ -1,18 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// ScummVM for Tanmatsu: brings up the badge, finds the game folders in
-// /scummvm on the SD card, lets the player choose when there is more than
-// one, and starts ScummVM on that folder (components/scummvm). ScummVM
-// itself works out which game it is.
+// ScummVM for Tanmatsu: brings up the badge and the SD card, then starts
+// ScummVM (components/scummvm). ScummVM adds every game it finds in
+// /scummvm on the card to its list, and opens its own launcher.
 //
 // Built from tanmatsu-shadowwarrior (main/main.c) and tanmatsu-descent (the
 // crash report run).
 
-#include <dirent.h>
 #include <stdio.h>
 #include <string.h>
-#include <strings.h>
 #include <sys/stat.h>
 #include "bsp/device.h"
 #include "bsp/display.h"
@@ -30,11 +27,6 @@
 #include "sdlog.h"
 
 static char const TAG[] = "main";
-
-#define MAX_GAMES 12
-
-// The game folders on the card, by name, in the order of the list.
-static char game_names[MAX_GAMES][64];
 
 // Makes a picture as large as the panel, turned the way the panel is, with
 // the title on it. Only used before ScummVM owns the display.
@@ -83,21 +75,6 @@ static void show_screen(const char* message, const char* footer) {
     }
 }
 
-static void show_games(int count, int selected) {
-    pax_buf_t fb    = {0};
-    size_t    h_res = 0, v_res = 0;
-    if (screen_begin(&fb, &h_res, &v_res)) {
-        pax_draw_text(&fb, 0xFFFFFFFF, pax_font_sky_mono, 16, 48, 80, "Which game?");
-        for (int i = 0; i < count; i++) {
-            char line[72];
-            snprintf(line, sizeof(line), "%s %.63s", i == selected ? ">" : " ", game_names[i]);
-            pax_draw_text(&fb, i == selected ? 0xFFFFFFFF : 0xFF909090, pax_font_sky_mono, 24, 48, 120 + 30 * i,
-                          line);
-        }
-        screen_end(&fb, h_res, v_res, "Up and down to choose, Enter to start, Esc to leave");
-    }
-}
-
 // Shows a message on the panel until a key is pressed, then returns to the
 // launcher.
 static void fatal_message(const char* message) {
@@ -141,80 +118,6 @@ static esp_err_t mount_sd_card(void) {
         vTaskDelay(pdMS_TO_TICKS(300));
     }
     return err;
-}
-
-static int compare_names(const void* a, const void* b) {
-    return strcasecmp((const char*)a, (const char*)b);
-}
-
-// Every folder in /scummvm is a game, except ScummVM's own.
-static int find_games(void) {
-    int  count = 0;
-    DIR* dir   = opendir(SCUMMVM_DIR);
-    if (dir == NULL) {
-        return 0;
-    }
-    struct dirent* entry;
-    while ((entry = readdir(dir)) != NULL && count < MAX_GAMES) {
-        const char* name = entry->d_name;
-        if (name[0] == '.' || strcasecmp(name, "saves") == 0 || strcasecmp(name, "data") == 0 ||
-            strlen(name) >= sizeof(game_names[0])) {
-            continue;
-        }
-        char        path[sizeof(SCUMMVM_DIR) + 1 + sizeof(game_names[0])];
-        struct stat st;
-        snprintf(path, sizeof(path), SCUMMVM_DIR "/%s", name);
-        if (stat(path, &st) != 0 || !S_ISDIR(st.st_mode)) {
-            continue;
-        }
-        strlcpy(game_names[count++], name, sizeof(game_names[0]));
-    }
-    closedir(dir);
-    qsort(game_names, count, sizeof(game_names[0]), compare_names);
-    return count;
-}
-
-// Lets the player choose a game. Returns its place in the list, or -1 when
-// the player wants to leave.
-static int choose_game(int count) {
-    QueueHandle_t queue = NULL;
-    if (bsp_input_get_queue(&queue) != ESP_OK) {
-        return 0;
-    }
-    int selected = 0;
-    show_games(count, selected);
-    // The key that started the app in the launcher is not an answer.
-    vTaskDelay(pdMS_TO_TICKS(300));
-    xQueueReset(queue);
-
-    for (;;) {
-        bsp_input_event_t event;
-        if (xQueueReceive(queue, &event, portMAX_DELAY) != pdTRUE) {
-            continue;
-        }
-        if (event.type != INPUT_EVENT_TYPE_NAVIGATION || !event.args_navigation.state) {
-            continue;
-        }
-        switch (event.args_navigation.key) {
-            case BSP_INPUT_NAVIGATION_KEY_UP:
-                selected = (selected + count - 1) % count;
-                show_games(count, selected);
-                break;
-            case BSP_INPUT_NAVIGATION_KEY_DOWN:
-                selected = (selected + 1) % count;
-                show_games(count, selected);
-                break;
-            case BSP_INPUT_NAVIGATION_KEY_RETURN:
-            case BSP_INPUT_NAVIGATION_KEY_SPACE_L:
-            case BSP_INPUT_NAVIGATION_KEY_SPACE_M:
-            case BSP_INPUT_NAVIGATION_KEY_SPACE_R:
-                return selected;
-            case BSP_INPUT_NAVIGATION_KEY_ESC:
-                return -1;
-            default:
-                break;
-        }
-    }
 }
 
 void app_main(void) {
@@ -275,41 +178,18 @@ void app_main(void) {
     }
 #endif
 
-    int count = find_games();
-    if (count == 0) {
-        fatal_message("No game found.\n\n"
-                      "Put each game in a folder of its own\n"
-                      "in " SCUMMVM_FOLDER " on the SD card, for example\n" SCUMMVM_FOLDER
-                      "/sky with sky.dsk, sky.dnr\n"
-                      "and sky.cpt of Beneath a Steel Sky.");
-        return;
-    }
-
-    int chosen = 0;
-    if (count > 1) {
-        chosen = choose_game(count);
-        if (chosen < 0) {
-#ifndef SCUMMVM_RELEASE
-            sdlog_stop();
-#endif
-            bsp_device_restart_to_launcher();
-            return;
-        }
-    }
-
-    show_screen("Loading...", "Purple diamond: menu, with Quit");
-    ESP_LOGI(TAG, "Starting ScummVM on %s", game_names[chosen]);
+    show_screen("Looking for games...", "Purple diamond: menu, with Quit");
+    ESP_LOGI(TAG, "Starting ScummVM");
 #ifndef SCUMMVM_RELEASE
     sdlog_flush();
 #endif
 
-    // ScummVM finds out which game is in the folder and starts it.
-    static char       path_arg[sizeof(SCUMMVM_DIR) + 8 + sizeof(game_names[0])];
-    static const char* argv[4];
-    snprintf(path_arg, sizeof(path_arg), "--path=" SCUMMVM_DIR "/%.63s", game_names[chosen]);
-    argv[0] = "scummvm";
-    argv[1] = path_arg;
-    argv[2] = "--auto-detect";
-    argv[3] = NULL;
-    scummvm_tanmatsu_start(3, argv, fatal_message);
+    // ScummVM adds the games in /scummvm and its folders to its list (a
+    // game that is on the list already is skipped), then opens its
+    // launcher instead of exiting. So "Return to Launcher" in ScummVM's
+    // menu has the games, and each game keeps its own settings.
+    static const char* argv[] = {
+        "scummvm", "--add", "--recursive", "--no-exit", "--path=" SCUMMVM_DIR, NULL,
+    };
+    scummvm_tanmatsu_start(5, argv, fatal_message);
 }

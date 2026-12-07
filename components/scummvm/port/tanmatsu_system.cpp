@@ -22,6 +22,7 @@
 #include "base/main.h"
 #include "common/config-manager.h"
 
+#include "audio.h"
 #include "bsp/device.h"
 #include "crashlog.h"
 #include "display.h"
@@ -145,6 +146,11 @@ void OSystem_Tanmatsu::getTimeAndDate(TimeDate& td, bool skipRecord) const {
 static void back_to_launcher() {
     s_stopping = true;
     fflush(stdout);
+    // esp_restart() resets the cores but not every peripheral: leave no
+    // picture or sound transfer running for the launcher to find.
+    display_present_wait();
+    audio_stop();
+    ESP_LOGI(TAG, "Restarting to the launcher");
 #ifndef SCUMMVM_RELEASE
     sdlog_stop();
 #endif
