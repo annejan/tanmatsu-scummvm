@@ -8,19 +8,28 @@ keyboard, pointer, USB mouse and files.
 
 The engines are plugins: files next to the app on the SD card, which
 the app loads when a game starts (see [Engines as plugins](#engines-as-plugins)).
-There are four:
+There are fifteen:
 
-- **sky.plg**: Beneath a Steel Sky.
-- **scumm.plg**: the SCUMM games up to version 8, for example Monkey
-  Island 1 to 3, Indiana Jones and the Last Crusade and the Fate of
-  Atlantis, Day of the Tentacle, Sam & Max, Full Throttle and The Dig.
-  Not the Humongous games.
-- **agi.plg**: the early Sierra games with a text parser, for example
-  King's Quest 1 to 3, Space Quest 1 and 2 and Police Quest 1.
-- **sci.plg**: the Sierra games of SCI 0 to 1.1, for example King's
-  Quest 1 (remake) and 4 to 6, Space Quest 1 (remake) and 3 to 5, Police
-  Quest 1 (remake) to 3. Not the SCI32 games: King's Quest 7, Space
-  Quest 6, Police Quest 4, Gabriel Knight and later.
+| Plugin | Games |
+|---|---|
+| `scumm.plg` | The SCUMM games up to version 8: Monkey Island 1 to 3, Indiana Jones 3 and 4, Loom, Maniac Mansion, Zak McKracken, Day of the Tentacle, Sam & Max, Full Throttle, The Dig. Not the Humongous games. |
+| `agi.plg` | Early Sierra games with a text parser: King's Quest 1 to 3, Space Quest 1 and 2, Police Quest 1, Leisure Suit Larry 1. |
+| `sci.plg` | Sierra SCI 0 to 1.1: King's Quest 4 to 6, Space Quest 3 to 5, Police Quest 2 and 3, the remakes. Not SCI32. |
+| `agos.plg` | Simon the Sorcerer 1 and 2, Elvira, Waxworks. |
+| `sky.plg` | Beneath a Steel Sky. |
+| `queen.plg` | Flight of the Amazon Queen. |
+| `lure.plg` | Lure of the Temptress. |
+| `teenagent.plg` | Teen Agent. |
+| `drascula.plg` | Drascula: The Vampire Strikes Back. |
+| `dreamweb.plg` | DreamWeb. |
+| `parallaction.plg` | Nippon Safes Inc. |
+| `cge.plg`, `cge2.plg` | Soltys, Sfinx. |
+| `got.plg` | God of Thunder. |
+| `griffon.plg` | The Griffon Legend (without sound: it is Ogg Vorbis). |
+
+Some engines need a data file of ScummVM's next to the game:
+`queen.tbl`, `lure.dat`, `drascula.dat`, `teenagent.dat`, `got.aud` and
+`got.gfx`, from `dists/engine-data` in ScummVM.
 
 Tested on the badge:
 
@@ -29,41 +38,47 @@ Tested on the badge:
 | Beneath a Steel Sky | CD 1.2 (Steam) | Plays, with speech and music. Save, load and quit work. |
 | The Secret of Monkey Island | Classic version from the Special Edition (GOG) | Plays, with the CD music made from the Special Edition's music (see below). |
 | Monkey Island 2 | Classic version from the Special Edition (GOG) | Plays, with AdLib music. |
+| The Curse of Monkey Island | GOG | Plays in 640x480, with the videos, speech and music. |
 | Day of the Tentacle | Classic version from Day of the Tentacle Remastered (Steam) | Plays, with speech, music and sound. Save and load work. |
 | Maniac Mansion | The one inside Day of the Tentacle | Plays. |
 | Indiana Jones and the Last Crusade | Steam | Plays. |
 | Indiana Jones and the Fate of Atlantis | Steam (CD talkie) | Plays, with speech. |
+| Loom | Steam (CD talkie) | Plays, with speech and music. |
 | The Dig | Steam | Plays, with the videos, speech and music. |
+| Sam & Max Hit the Road | CD | Plays, with speech. |
 | King's Quest 1 (SCI remake) | King's Quest Collection (Steam) | Plays. |
-| King's Quest 5 | King's Quest Collection (Steam), Windows CD version | Plays, with speech. |
+| King's Quest 5, King's Quest 6 | King's Quest Collection (Steam), CD versions | Play, with speech. |
 | Space Quest 1 | Space Quest Collection (Steam), AGI version | Plays. |
+| Simon the Sorcerer | CD | Plays, with speech and music. |
+| Flight of the Amazon Queen | CD, freeware (`FOTAQ_Talkie-original.zip`) | Plays, with speech. |
+| Lure of the Temptress | Freeware | Plays. |
+| Teen Agent | GOG (freeware) | Plays. |
+| Drascula | Freeware, with its music as WAV (see below) | Plays, with music. |
+| Nippon Safes Inc., Soltys, Sfinx, God of Thunder | Freeware | Play. |
+| The Griffon Legend | Freeware | Plays, without sound. |
 
 ### What is not there (yet)
 
-- **The Humongous games** (SCUMM HE: Putt-Putt, Freddi Fish, Backyard
-  sports and others): not built.
-- **SCUMM games not tested yet**: The Curse of Monkey Island and Full
-  Throttle (SCUMM 7 and 8, like The Dig, which works), Sam & Max Hit the
-  Road, Loom and Zak McKracken.
+- **Compressed sound**: MP3, Ogg Vorbis and FLAC, as in the `.so3`,
+  `.sog` and `.sof` files of compressed SCUMM games and the CD version
+  of Flight of the Amazon Queen (`queen.1c`). Use the original files.
+  The libraries would cost the app about 200 KB.
+- **MT-32 music**: AdLib and the other emulated synths only.
 - **The SCI32 games** (King's Quest 7, Space Quest 6, Police Quest 4,
-  Gabriel Knight and later): ScummVM builds them only with its high
-  resolution support, which this build leaves out.
-- **Other ScummVM engines**: not built yet. Each one would be a plugin of
-  its own. Its detection goes into the app, which has 10 of its 50 pages
-  free: AGI and SCI added 491 KB to it, mostly their tables of games
-  (273 KB) and the core code that they use. Candidates:
-
-  | Group | Engines | Games |
-  |---|---|---|
-  | Freeware, data free on [scummvm.org](https://www.scummvm.org/games/) | `lure`, `queen`, `drascula`, `dreamweb`, `teenagent`, `soltys` | Lure of the Temptress, Flight of the Amazon Queen, Drascula, DreamWeb, Teen Agent, Soltys |
-  | Others | `agos`, `kyra`, `sword1`, `sword2`, `tinsel`, `saga` | Simon the Sorcerer, The Legend of Kyrandia, Broken Sword 1 and 2, Discworld, Inherit the Earth |
-
-  Some engines need a library that the build leaves out now (zlib, MP3,
-  Vorbis, FLAC), for compressed data or sound.
+  Gabriel Knight and later), Mystery House (`adl`) and the WAGE games:
+  ScummVM builds them only with its high resolution support, which this
+  build leaves out.
+- **The Humongous games** (SCUMM HE) and the freeware SLUDGE games,
+  Broken Sword 2.5 and the Wintermute games: they need PNG, JPEG, Lua or
+  video libraries that the build leaves out.
+- **Other ScummVM engines**: not built yet, for example `kyra`
+  (Kyrandia), `sword1` and `sword2` (Broken Sword), `tinsel`
+  (Discworld) and `saga` (Inherit the Earth). Each one is a plugin of
+  its own, but its detection goes into the app, which has 6 of its 50
+  pages free.
 - **Left out of ScummVM itself**, for room and speed: the anti-aliased
-  GUI themes, the help text, MT-32 emulation, two of the three OPL
-  emulators (only DOSBox's), the scalers, OpenGL and the video codecs
-  other than the ones the engines bring.
+  GUI themes, the help text, two of the three OPL emulators (only
+  DOSBox's), the scalers and OpenGL.
 
 Game data
 ---------
@@ -128,6 +143,18 @@ tools/xwb2tracks.py audio/MusicOriginal.xwb monkey1
 
 A copy of the card is faster with a card reader than over badgelink.
 
+### Drascula's music
+
+The freeware music of Drascula (`drascula-audio-2.0.zip`) is Ogg Vorbis,
+which this build does not play. Make WAV files of it, and put them next
+to `Packet.001` and `drascula.dat`:
+
+```
+for f in audio/track*.ogg; do
+    ffmpeg -i "$f" -ar 22050 -c:a adpcm_ima_wav "$(basename "${f%.ogg}").wav"
+done
+```
+
 ### The Steam versions of Indiana Jones and The Dig
 
 Copy the game folder (`INDY3`, `ATLANTIS` or `DIG`, with `VIDEO`) and
@@ -191,7 +218,7 @@ of the three OPL emulators, the scalers and the video codecs.
 ### Engines as plugins
 
 Now the app holds only ScummVM's core, the detection of every engine and
-the backend: 2548 KB in a release build. Each engine is a file
+the backend: 2756 KB in a release build. Each engine is a file
 `<engine>.plg`. When a game starts, the app reads its engine into a fixed
 4 MB area of PSRAM, at `0x48000000`, and runs it from there. ScummVM
 keeps one engine in memory at a time, so one area is enough.

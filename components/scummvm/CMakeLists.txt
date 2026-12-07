@@ -56,7 +56,7 @@ endif()
 # has Beneath a Steel Sky only unless asked for more.
 option(SCUMMVM_PLUGINS "Build the engines as plugins for the SD card" ON)
 if(SCUMMVM_PLUGINS)
-    set(engines_default "sky;scumm;scumm-7-8;agi;sci")
+    set(engines_default "sky;scumm;scumm-7-8;agi;sci;agos;cge;cge2;drascula;dreamweb;got;griffon;lure;parallaction;queen;teenagent")
 elseif(SCUMMVM_RELEASE)
     set(engines_default "sky;scumm")
 else()
