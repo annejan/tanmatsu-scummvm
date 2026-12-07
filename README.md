@@ -8,7 +8,7 @@ keyboard, pointer, USB mouse and files.
 
 The engines are plugins: files next to the app on the SD card, which
 the app loads when a game starts (see [Engines as plugins](#engines-as-plugins)).
-There are fifteen:
+There are eighteen:
 
 | Plugin | Games |
 |---|---|
@@ -24,12 +24,15 @@ There are fifteen:
 | `dreamweb.plg` | DreamWeb. |
 | `parallaction.plg` | Nippon Safes Inc. |
 | `cge.plg`, `cge2.plg` | Soltys, Sfinx. |
+| `tinsel.plg` | Discworld 1 and 2. |
+| `draci.plg` | Dragon History. |
+| `hugo.plg` | Hugo's House of Horrors, Hugo 2 and 3. |
 | `got.plg` | God of Thunder. |
 | `griffon.plg` | The Griffon Legend (without sound: it is Ogg Vorbis). |
 
 Some engines need a data file of ScummVM's next to the game:
-`queen.tbl`, `lure.dat`, `drascula.dat`, `teenagent.dat`, `got.aud` and
-`got.gfx`, from `dists/engine-data` in ScummVM.
+`queen.tbl`, `lure.dat`, `drascula.dat`, `teenagent.dat`, `hugo.dat`,
+`got.aud` and `got.gfx`, from `dists/engine-data` in ScummVM.
 
 Tested on the badge:
 
@@ -56,6 +59,11 @@ Tested on the badge:
 | Drascula | Freeware, with its music as WAV (see below) | Plays, with music. |
 | Nippon Safes Inc., Soltys, Sfinx, God of Thunder | Freeware | Play. |
 | The Griffon Legend | Freeware | Plays, without sound. |
+| DreamWeb | CD, freeware | Plays, with speech. |
+| Discworld | CD | Plays, with speech and music. The speech must not be compressed (see below). |
+| Discworld 2 | CD, US, both CDs | Plays, with the videos and speech. |
+| Dragon History | Freeware, English (`dh-en-2012.zip`) | Plays. |
+| Hugo's House of Horrors | DOS shareware | Plays. |
 
 ### What is not there (yet)
 
@@ -72,8 +80,8 @@ Tested on the badge:
   Broken Sword 2.5 and the Wintermute games: they need PNG, JPEG, Lua or
   video libraries that the build leaves out.
 - **Other ScummVM engines**: not built yet, for example `kyra`
-  (Kyrandia), `sword1` and `sword2` (Broken Sword), `tinsel`
-  (Discworld) and `saga` (Inherit the Earth). Each one is a plugin of
+  (Kyrandia), `sword1` and `sword2` (Broken Sword), `gob` (Gobliiins)
+  and `saga` (Inherit the Earth). Each one is a plugin of
   its own, but its detection goes into the app, which has 6 of its 50
   pages free.
 - **Left out of ScummVM itself**, for room and speed: the anti-aliased
@@ -155,6 +163,24 @@ for f in audio/track*.ogg; do
 done
 ```
 
+### Discworld
+
+Put the files of the CD's `DISCWLD` folder in one folder (for Discworld 2,
+the `DW2` folder of both CDs). Discworld 2 has its speech on both CDs
+under the same name: rename `US.SMP`, `US.IDX` and `US.TXT` of CD 1 to
+`US1.*` and those of CD 2 to `US2.*` (`ENGLISH*` in the European
+version).
+
+Some copies of Discworld 1 come with their speech compressed to FLAC by
+ScummVM's `compress_tinsel`, which this build does not play: the game
+then has music but no speech. `tools/tinsel-unflac.py` (needs ffmpeg)
+makes the original `ENGLISH.smp` and `ENGLISH.idx` again:
+
+```
+tools/tinsel-unflac.py path/to/discworld new
+cp new/ENGLISH.smp new/ENGLISH.idx path/to/discworld/
+```
+
 ### The Steam versions of Indiana Jones and The Dig
 
 Copy the game folder (`INDY3`, `ATLANTIS` or `DIG`, with `VIDEO`) and
@@ -218,7 +244,7 @@ of the three OPL emulators, the scalers and the video codecs.
 ### Engines as plugins
 
 Now the app holds only ScummVM's core, the detection of every engine and
-the backend: 2756 KB in a release build. Each engine is a file
+the backend: 2791 KB in a release build. Each engine is a file
 `<engine>.plg`. When a game starts, the app reads its engine into a fixed
 4 MB area of PSRAM, at `0x48000000`, and runs it from there. ScummVM
 keeps one engine in memory at a time, so one area is enough.

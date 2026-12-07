@@ -4,7 +4,7 @@ DEVICE ?= tanmatsu
 # Application metadata (see metadata/metadata.json)
 APP_SLUG ?= com.annejan.scummvm
 APP_TITLE ?= ScummVM
-APP_REVISION ?= 4
+APP_REVISION ?= 5
 APP_DIR ?= /int/apps/$(APP_SLUG)
 
 # Build parameters
