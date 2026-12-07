@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
 // SPDX-License-Identifier: BSD-2-Clause
 //
-// The codec runs 16 bit stereo Philips I2S at 44100 Hz, so the SDL audio
-// shim (sdl12_audio.c) converts to that. A task on
-// core 1 pulls a block from the mixer and blocks on the I2S write, which paces
-// it to the codec. The game runs on core 0.
+// The codec runs 16 bit stereo Philips I2S at 44100 Hz. Two tasks on core
+// 1: one pulls blocks from ScummVM's mixer into a ring of AUDIO_BLOCKS, the
+// other writes them to I2S, which paces both to the codec. The ring lets a
+// slow mixer call (a game that streams its speech from the SD card, such as
+// Loom's CDDA.SOU) pass without a gap. The game runs on core 0.
 
 #include "audio.h"
 
@@ -15,6 +16,7 @@
 #include "driver/i2s_common.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 
 static char const TAG[] = "audio";
@@ -24,23 +26,47 @@ static char const TAG[] = "audio";
 // (fiedoruk/tab5adv, Queen on the Tab5), which leaves no room at 11.6 ms.
 #define AUDIO_BLOCK_FRAMES 1024
 
-static i2s_chan_handle_t i2s_handle = NULL;
-static TaskHandle_t      audio_task = NULL;
-static audio_fill_cb_t   fill_cb    = NULL;
-static volatile bool     running    = false;
+// Blocks in the ring: 4 x 23.2 ms. A mixer call can take up to about 70 ms
+// once, at the cost of that much more delay before a sound is heard.
+#define AUDIO_BLOCKS 4
+
+static i2s_chan_handle_t i2s_handle   = NULL;
+static TaskHandle_t      mix_task     = NULL;
+static TaskHandle_t      out_task     = NULL;
+static SemaphoreHandle_t free_blocks  = NULL;  // blocks the mixer may fill
+static SemaphoreHandle_t full_blocks  = NULL;  // blocks ready for I2S
+static audio_fill_cb_t   fill_cb      = NULL;
+static volatile bool     running      = false;
 // The BSP scales this so that 100 stays below the level where the speaker clips.
-static int               volume     = 100;
+static int               volume       = 100;
 
 // In internal RAM, so the output path never competes with the renderer for PSRAM.
-static int16_t block[AUDIO_BLOCK_FRAMES * 2];
+static int16_t ring[AUDIO_BLOCKS][AUDIO_BLOCK_FRAMES * 2];
 
-static void audio_task_entry(void* arg) {
+static void mix_task_entry(void* arg) {
     (void)arg;
+    int next = 0;
     while (running) {
-        fill_cb(block, AUDIO_BLOCK_FRAMES);
+        if (xSemaphoreTake(free_blocks, pdMS_TO_TICKS(100)) != pdTRUE) {
+            continue;
+        }
+        fill_cb(ring[next], AUDIO_BLOCK_FRAMES);
+        next = (next + 1) % AUDIO_BLOCKS;
+        xSemaphoreGive(full_blocks);
+    }
+    mix_task = NULL;
+    vTaskDelete(NULL);
+}
 
-        const uint8_t* data      = (const uint8_t*)block;
-        size_t         remaining = sizeof(block);
+static void out_task_entry(void* arg) {
+    (void)arg;
+    int next = 0;
+    while (running) {
+        if (xSemaphoreTake(full_blocks, pdMS_TO_TICKS(100)) != pdTRUE) {
+            continue;
+        }
+        const uint8_t* data      = (const uint8_t*)ring[next];
+        size_t         remaining = sizeof(ring[0]);
         while (remaining > 0 && running) {
             size_t    written = 0;
             esp_err_t res     = i2s_channel_write(i2s_handle, data, remaining, &written, pdMS_TO_TICKS(100));
@@ -57,8 +83,10 @@ static void audio_task_entry(void* arg) {
             data      += written;
             remaining -= written;
         }
+        next = (next + 1) % AUDIO_BLOCKS;
+        xSemaphoreGive(free_blocks);
     }
-    audio_task = NULL;
+    out_task = NULL;
     vTaskDelete(NULL);
 }
 
@@ -90,14 +118,27 @@ esp_err_t audio_start(audio_fill_cb_t fill) {
     audio_set_volume(volume);
     bsp_audio_set_amplifier(true);
 
+    // A new, empty ring: both tasks start at block 0.
+    if (free_blocks != NULL) {
+        vSemaphoreDelete(free_blocks);
+        vSemaphoreDelete(full_blocks);
+    }
+    free_blocks = xSemaphoreCreateCounting(AUDIO_BLOCKS, AUDIO_BLOCKS);
+    full_blocks = xSemaphoreCreateCounting(AUDIO_BLOCKS, 0);
+    if (free_blocks == NULL || full_blocks == NULL) {
+        return ESP_ERR_NO_MEM;
+    }
+
     fill_cb = fill;
     running = true;
-    // The stack is in internal RAM. ScummVM's mixer runs here, with the
-    // engines' music players and OPL emulators under it: 16 KB, as
-    // espressif/esp32-scummvm gives its audio task.
-    if (xTaskCreatePinnedToCore(audio_task_entry, "svm-audio", 16384, NULL, 10, &audio_task, 1) != pdPASS) {
-        ESP_LOGE(TAG, "Could not start the audio task");
-        running = false;
+    // The stacks are in internal RAM. ScummVM's mixer runs in mix_task, with
+    // the engines' music players and OPL emulators under it: 16 KB, as
+    // espressif/esp32-scummvm gives its audio task. The output task comes
+    // first, so that a full block goes out at once.
+    if (xTaskCreatePinnedToCore(out_task_entry, "svm-audio-out", 4096, NULL, 11, &out_task, 1) != pdPASS ||
+        xTaskCreatePinnedToCore(mix_task_entry, "svm-audio", 16384, NULL, 10, &mix_task, 1) != pdPASS) {
+        ESP_LOGE(TAG, "Could not start the audio tasks");
+        audio_stop();
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;
@@ -105,7 +146,7 @@ esp_err_t audio_start(audio_fill_cb_t fill) {
 
 void audio_stop(void) {
     running = false;
-    for (int i = 0; i < 50 && audio_task != NULL; i++) {
+    for (int i = 0; i < 50 && (mix_task != NULL || out_task != NULL); i++) {
         vTaskDelay(pdMS_TO_TICKS(10));
     }
     bsp_audio_set_amplifier(false);
