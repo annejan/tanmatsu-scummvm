@@ -8,12 +8,15 @@
 // Built from tanmatsu-shadowwarrior (main/main.c) and tanmatsu-descent (the
 // crash report run).
 
+#include <dirent.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
 #include "bsp/device.h"
 #include "bsp/display.h"
 #include "bsp/input.h"
+#include "bsp/power.h"
 #include "bsp/storage.h"
 #include "crashlog.h"
 #include "esp_log.h"
@@ -123,6 +126,57 @@ static esp_err_t mount_sd_card(void) {
     return err;
 }
 
+#define GAME_FOLDERS_STAMP SCUMMVM_DIR "/.folders"
+
+// A fingerprint of the folder names in /scummvm, compared with the one of
+// the last search. Saved at once: a search that crashes is not repeated on
+// every start.
+static bool game_folders_changed(void) {
+    uint32_t hash  = 2166136261u;  // FNV-1a, over the sum of the name hashes
+    uint32_t sum   = 0;
+    int      count = 0;
+    DIR*     dir   = opendir(SCUMMVM_DIR);
+    if (dir == NULL) {
+        return true;
+    }
+    struct dirent* entry;
+    while ((entry = readdir(dir)) != NULL) {
+        if (entry->d_type != DT_DIR || entry->d_name[0] == '.') {
+            continue;
+        }
+        // The order of readdir is not fixed: add up a hash of each name.
+        uint32_t h = 2166136261u;
+        for (const char* c = entry->d_name; *c; c++) {
+            h = (h ^ (uint8_t)*c) * 16777619u;
+        }
+        sum += h;
+        count++;
+    }
+    closedir(dir);
+    hash = (hash ^ sum) * 16777619u ^ (uint32_t)count;
+
+    struct stat st;
+    bool        have_config = stat(SCUMMVM_DIR "/scummvm.ini", &st) == 0;
+    uint32_t    old         = 0;
+    FILE*       f           = fopen(GAME_FOLDERS_STAMP, "rb");
+    if (f != NULL) {
+        if (fread(&old, sizeof(old), 1, f) != 1) {
+            old = 0;
+        }
+        fclose(f);
+    }
+    if (have_config && old == hash) {
+        return false;
+    }
+    f = fopen(GAME_FOLDERS_STAMP, "wb");
+    if (f != NULL) {
+        fwrite(&hash, sizeof(hash), 1, f);
+        fclose(f);
+    }
+    ESP_LOGI(TAG, "%d game folders, changed since the last search", count);
+    return true;
+}
+
 void app_main(void) {
 #ifndef SCUMMVM_RELEASE
     const bool crashed = crashlog_pending();
@@ -144,6 +198,15 @@ void app_main(void) {
     if (res != ESP_OK) {
         ESP_LOGE(TAG, "Failed to initialize BSP: %s", esp_err_to_name(res));
         return;
+    }
+
+    // The C6 radio shares the SD card's SDMMC controller: with it on, SD
+    // reads hang for up to a minute. ScummVM has no use for it.
+    bsp_radio_state_t radio = BSP_POWER_RADIO_STATE_OFF;
+    bsp_power_get_radio_state(&radio);
+    if (radio != BSP_POWER_RADIO_STATE_OFF) {
+        ESP_LOGI(TAG, "Radio was on (state %d): switching it off", (int)radio);
+        bsp_power_set_radio_state(BSP_POWER_RADIO_STATE_OFF);
     }
 
     if (mount_sd_card() != ESP_OK) {
@@ -199,8 +262,16 @@ void app_main(void) {
     // game that is on the list already is skipped), then opens its
     // launcher instead of exiting. So "Return to Launcher" in ScummVM's
     // menu has the games, and each game keeps its own settings.
-    static const char* argv[] = {
+    // That search runs detection on every folder: with 70 games it takes
+    // half a minute. So it runs only when the folders in /scummvm changed.
+    static const char* argv_add[] = {
         "scummvm", "--add", "--recursive", "--no-exit", "--path=" SCUMMVM_DIR, NULL,
     };
-    scummvm_tanmatsu_start(5, argv, fatal_message);
+    static const char* argv_launcher[] = {"scummvm", NULL};
+    if (game_folders_changed()) {
+        scummvm_tanmatsu_start(5, argv_add, fatal_message);
+    } else {
+        ESP_LOGI(TAG, "No new game folders: no search");
+        scummvm_tanmatsu_start(1, argv_launcher, fatal_message);
+    }
 }
