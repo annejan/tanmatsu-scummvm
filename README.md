@@ -12,7 +12,7 @@ There are eighteen:
 
 | Plugin | Games |
 |---|---|
-| `scumm.plg` | The SCUMM games up to version 8: Monkey Island 1 to 3, Indiana Jones 3 and 4, Loom, Maniac Mansion, Zak McKracken, Day of the Tentacle, Sam & Max, Full Throttle, The Dig. Not the Humongous games. |
+| `scumm.plg` | The SCUMM games up to version 8: Monkey Island 1 to 3, Indiana Jones 3 and 4, Loom, Maniac Mansion, Zak McKracken, Day of the Tentacle, Sam & Max, Full Throttle, The Dig. Also the Humongous games (SCUMM HE): Putt-Putt, Freddi Fish, Pajama Sam, Spy Fox. |
 | `agi.plg` | Early Sierra games with a text parser: King's Quest 1 to 3, Space Quest 1 and 2, Police Quest 1, Leisure Suit Larry 1. |
 | `sci.plg` | Sierra SCI 0 to 1.1: King's Quest 4 to 6, Space Quest 3 to 5, Police Quest 2 and 3, the remakes. Not SCI32. |
 | `agos.plg` | Simon the Sorcerer 1 and 2, Elvira, Waxworks. |
@@ -64,6 +64,8 @@ Tested on the badge:
 | Discworld 2 | CD, US, both CDs | Plays, with the videos and speech. |
 | Dragon History | Freeware, English (`dh-en-2012.zip`) | Plays. |
 | Hugo's House of Horrors | DOS shareware | Plays. |
+| Waxworks | GOG (DOS) | Plays, with music. |
+| Putt-Putt Goes to the Moon, Travels Through Time, Enters the Race | Putt-Putt Games for ScummVM (US) | Play, with speech. |
 
 ### What is not there (yet)
 
@@ -74,15 +76,15 @@ Tested on the badge:
 - **MT-32 music**: AdLib and the other emulated synths only.
 - **The SCI32 games** (King's Quest 7, Space Quest 6, Police Quest 4,
   Gabriel Knight and later), Mystery House (`adl`) and the WAGE games:
-  ScummVM builds them only with its high resolution support, which this
-  build leaves out.
-- **The Humongous games** (SCUMM HE) and the freeware SLUDGE games,
-  Broken Sword 2.5 and the Wintermute games: they need PNG, JPEG, Lua or
-  video libraries that the build leaves out.
+  not built yet. They need ScummVM's high resolution support, which the
+  build has since 0.6.0.
+- **The freeware SLUDGE games, Broken Sword 2.5 and the Wintermute
+  games**: they need PNG, JPEG, Lua or video libraries that the build
+  leaves out.
 - **Other ScummVM engines**: not built yet, for example `kyra`
   (Kyrandia), `sword1` and `sword2` (Broken Sword), `gob` (Gobliiins)
   and `saga` (Inherit the Earth). Each one is a plugin of
-  its own, but its detection goes into the app, which has 6 of its 50
+  its own, but its detection goes into the app, which has 5 of its 50
   pages free.
 - **Left out of ScummVM itself**, for room and speed: the anti-aliased
   GUI themes, the help text, two of the three OPL emulators (only
@@ -108,6 +110,9 @@ a GitHub release, unpack `scummvm-<device>-engines.zip` in `/scummvm`.
 
 At start, ScummVM looks in `/scummvm` and in its folders, and adds every
 game it finds to its list. A game that is on the list already is skipped.
+That search takes a while with many games, so it runs only when the
+folders in `/scummvm` changed: put a game in a new folder, and the next
+start finds it.
 Then ScummVM's own launcher opens: choose a game there. "Return to
 Launcher" in ScummVM's menu comes back to that list, and Quit goes back to
 the badge's launcher.
@@ -244,7 +249,7 @@ of the three OPL emulators, the scalers and the video codecs.
 ### Engines as plugins
 
 Now the app holds only ScummVM's core, the detection of every engine and
-the backend: 2791 KB in a release build. Each engine is a file
+the backend: 2848 KB in a release build. Each engine is a file
 `<engine>.plg`. When a game starts, the app reads its engine into a fixed
 4 MB area of PSRAM, at `0x48000000`, and runs it from there. ScummVM
 keeps one engine in memory at a time, so one area is enough.

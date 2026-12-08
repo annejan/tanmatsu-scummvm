@@ -56,7 +56,7 @@ endif()
 # has Beneath a Steel Sky only unless asked for more.
 option(SCUMMVM_PLUGINS "Build the engines as plugins for the SD card" ON)
 if(SCUMMVM_PLUGINS)
-    set(engines_default "sky;scumm;scumm-7-8;agi;sci;agos;cge;cge2;draci;drascula;dreamweb;got;griffon;hugo;lure;parallaction;queen;teenagent;tinsel")
+    set(engines_default "sky;scumm;scumm-7-8;he;agi;sci;agos;cge;cge2;draci;drascula;dreamweb;got;griffon;hugo;lure;parallaction;queen;teenagent;tinsel")
 elseif(SCUMMVM_RELEASE)
     set(engines_default "sky;scumm")
 else()
@@ -80,9 +80,9 @@ set(configure_flags
     --disable-all-engines
     --disable-detection-full
     --disable-mt32emu --disable-seq-midi --disable-timidity --disable-lua
-    --disable-highres --disable-scalers --disable-hq-scalers --disable-edge-scalers --disable-aspect
+    --disable-scalers --disable-hq-scalers --disable-edge-scalers --disable-aspect
     --disable-translation --disable-taskbar --disable-cloud --disable-system-dialogs
-    --disable-eventrecorder --disable-tts --disable-bink --disable-tinygl
+    --disable-eventrecorder --disable-tts --disable-tinygl
     --disable-alsa --disable-ogg --disable-vorbis --disable-tremor --disable-mad --disable-fribidi
     --disable-flac --disable-zlib
     --disable-opengl-game --disable-opengl-game-classic --disable-opengl-game-shaders
@@ -93,6 +93,12 @@ set(configure_flags
     # One OPL emulator is enough: DOSBox's, upstream's default.
     --disable-nuked-opl
 )
+# High resolution and Bink video: the Humongous games (the "he" sub-engine)
+# and SCI32 need them. They cost the app about 60 KB.
+option(SCUMMVM_HIGHRES "Build ScummVM with its high resolution support and Bink" ON)
+if(NOT SCUMMVM_HIGHRES)
+    list(APPEND configure_flags --disable-highres --disable-bink)
+endif()
 string(REPLACE ";" "," engines_csv "${SCUMMVM_ENGINES}")
 list(APPEND configure_flags --enable-engine=${engines_csv})
 if(disabled_subengines)
