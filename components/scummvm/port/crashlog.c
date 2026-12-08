@@ -141,8 +141,8 @@ void crashlog_report(void) {
 
 #define STALL_MAGIC      0x52415354  // "RAST"
 #define STALL_SECONDS    30
-#define STALL_TASKS      24
-#define STALL_CODE_WORDS 10
+#define STALL_TASKS      16
+#define STALL_CODE_WORDS 64
 
 typedef struct {
     char     name[16];
@@ -199,11 +199,13 @@ static void snapshot_tasks(void) {
         t->ra                 = frame->ra;
         const uint32_t* words = (const uint32_t*)(frame + 1);
         int             found = 0;
-        for (int w = 0; w < 256 && found < STALL_CODE_WORDS; w++) {
+        for (int w = 0; w < 2048 && found < STALL_CODE_WORDS; w++) {
             if (!esp_ptr_byte_accessible(words + w)) {
                 break;
             }
-            if (esp_ptr_executable((void*)words[w])) {
+            // Return addresses into the app (flash) or the plugin area only.
+            uint32_t a = words[w];
+            if ((a >= 0x40000000 && a < 0x44000000) || (a >= 0x48000000 && a < 0x48400000)) {
                 t->code[found++] = words[w];
             }
         }
@@ -244,15 +246,19 @@ void crashlog_report_stall(void) {
     ESP_LOGW(TAG, "The previous run stalled for %d s; where each task was:", STALL_SECONDS);
     for (int i = 0; i < stall.count && i < STALL_TASKS; i++) {
         const stall_task_t* t = &stall.tasks[i];
-        char                line[160];
-        int                 len = 0;
-        for (int w = 0; w < STALL_CODE_WORDS && t->code[w] != 0; w++) {
+        char                line[STALL_CODE_WORDS * 11 + 1];
+        size_t              len = 0;
+        line[0]                 = '\0';
+        for (int w = 0; w < STALL_CODE_WORDS && t->code[w] != 0 && len + 11 < sizeof(line); w++) {
             len += snprintf(line + len, sizeof(line) - len, " 0x%08lx", (unsigned long)t->code[w]);
         }
-        line[len] = '\0';
-        ESP_LOGW(TAG, "  %-16.16s %-9s core %d MEPC 0x%08lx RA 0x%08lx stack:%s", t->name,
+        ESP_LOGW(TAG, "  %-16.16s %-9s core %d MEPC 0x%08lx RA 0x%08lx", t->name,
                  states[t->state < 6 ? t->state : 5], t->core == 0 || t->core == 1 ? t->core : -1,
-                 (unsigned long)t->mepc, (unsigned long)t->ra, line);
+                 (unsigned long)t->mepc, (unsigned long)t->ra);
+        // The log takes lines of about 200 characters: 8 addresses a line.
+        for (size_t off = 0; off < len; off += 88) {
+            ESP_LOGW(TAG, "    stack:%.88s", line + off);
+        }
     }
 }
 
