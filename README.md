@@ -112,7 +112,8 @@ At start, ScummVM looks in `/scummvm` and in its folders, and adds every
 game it finds to its list. A game that is on the list already is skipped.
 That search takes a while with many games, so it runs only when the
 folders in `/scummvm` changed: put a game in a new folder, and the next
-start finds it.
+start finds it. A game that is still missing can be added with Add Game...
+in ScummVM's launcher.
 Then ScummVM's own launcher opens: choose a game there. "Return to
 Launcher" in ScummVM's menu comes back to that list, and Quit goes back to
 the badge's launcher.

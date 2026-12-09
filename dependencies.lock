@@ -206,6 +206,16 @@ dependencies:
       registry_url: https://components.espressif.com
       type: service
     version: 1.2.0~3
+  espressif/freetype:
+    component_hash: f31808b6826df6aa58713e7fc7bcdafaa9c28fab47d2b9e9684dac6d89e3aea3
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.1'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 2.15.0
   espressif/led_strip:
     component_hash: 28621486f77229aaf81c71f5e15d6fbf36c2949cf11094e07090593e659e7639
     dependencies:
@@ -374,9 +384,10 @@ dependencies:
 direct_dependencies:
 - badgeteam/badge-bsp
 - badgeteam/hid-host
+- espressif/freetype
 - espressif/usb_host_hid
 - idf
 - robotman2412/pax-gfx
-manifest_hash: 8b2dd3ecbc6804a6b56a6bf61482426320f5954bf4931a55a9688fd0e2af0ea3
+manifest_hash: ef0fe632419196afb77149e0fb4fff7d51c4eeeca28575ad7cbfa703d596ca9a
 target: esp32p4
 version: 3.0.0

@@ -129,8 +129,20 @@ static esp_err_t mount_sd_card(void) {
 #define GAME_FOLDERS_STAMP SCUMMVM_DIR "/.folders"
 
 // A fingerprint of the folder names in /scummvm, compared with the one of
-// the last search. Saved at once: a search that crashes is not repeated on
-// every start.
+// the last search. It is saved only once that search has ended (ScummVM
+// then saves scummvm.ini, see folders_searched()): a search that crashed or
+// was cut short by a restart runs again at the next start.
+static uint32_t folders_hash;
+
+static void folders_searched(void) {
+    FILE* f = fopen(GAME_FOLDERS_STAMP, "wb");
+    if (f != NULL) {
+        fwrite(&folders_hash, sizeof(folders_hash), 1, f);
+        fclose(f);
+    }
+    ESP_LOGI(TAG, "Search for games done: fingerprint saved");
+}
+
 static bool game_folders_changed(void) {
     uint32_t hash  = 2166136261u;  // FNV-1a, over the sum of the name hashes
     uint32_t sum   = 0;
@@ -168,11 +180,7 @@ static bool game_folders_changed(void) {
     if (have_config && old == hash) {
         return false;
     }
-    f = fopen(GAME_FOLDERS_STAMP, "wb");
-    if (f != NULL) {
-        fwrite(&hash, sizeof(hash), 1, f);
-        fclose(f);
-    }
+    folders_hash = hash;
     ESP_LOGI(TAG, "%d game folders, changed since the last search", count);
     return true;
 }
@@ -269,6 +277,7 @@ void app_main(void) {
     };
     static const char* argv_launcher[] = {"scummvm", NULL};
     if (game_folders_changed()) {
+        scummvm_tanmatsu_on_config_saved(folders_searched);
         scummvm_tanmatsu_start(5, argv_add, fatal_message);
     } else {
         ESP_LOGI(TAG, "No new game folders: no search");

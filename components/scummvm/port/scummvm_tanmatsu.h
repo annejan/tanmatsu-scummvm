@@ -24,6 +24,12 @@ typedef void (*scummvm_fatal_fn)(const char* message);
 /// launcher.
 void scummvm_tanmatsu_start(int argc, const char* const* argv, scummvm_fatal_fn fatal);
 
+/// Called once, the first time ScummVM saves scummvm.ini over an existing
+/// one. With --add that is right after the search for games: main/main.c then
+/// keeps the fingerprint of the folders it searched. NULL for none.
+typedef void (*scummvm_config_saved_fn)(void);
+void scummvm_tanmatsu_on_config_saved(scummvm_config_saved_fn fn);
+
 #ifdef __cplusplus
 }
 #endif

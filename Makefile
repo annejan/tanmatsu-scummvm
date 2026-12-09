@@ -6,6 +6,8 @@ APP_SLUG ?= com.annejan.scummvm
 APP_TITLE ?= ScummVM
 APP_REVISION ?= 6
 APP_DIR ?= /int/apps/$(APP_SLUG)
+SD_APP_DIR ?= /sd/apps/$(APP_SLUG)
+APP_EXECUTABLE ?= scummvm.bin
 
 # Build parameters
 # RELEASE=1: no log, crash report or other debugging aids (sdkconfigs/release
@@ -68,6 +70,37 @@ badgelink:
 .PHONY: install
 install: build install-metadata
 	cd badgelink/tools; ./badgelink.sh appfs upload $(APP_SLUG) "$(APP_TITLE)" $(APP_REVISION) ../../$(BUILD)/application.bin
+
+# On the SD card instead of AppFS: the launcher lists the app in
+# /sd/apps/<slug> and copies the binary into AppFS when it starts, and with
+# "Auto-cleanup AppFS" it evicts that copy again when space runs out.
+# BIN= for another binary, such as a release download. The launcher keeps a
+# cached copy of the same revision: "make uninstall-appfs" first, so that it
+# copies the new one. The plugins of a build go in with "make install-plugins".
+# From tanmatsu-descent (3045db2).
+BIN ?= $(BUILD)/application.bin
+.PHONY: install-sd
+install-sd: $(if $(filter $(BUILD)/application.bin,$(BIN)),build)
+	# fs mkdir on a folder that exists makes badgelink time out: stat first.
+	cd badgelink/tools; \
+	for dir in /sd/apps $(SD_APP_DIR); do \
+		./badgelink.sh fs stat $$dir > /dev/null 2>&1 || ./badgelink.sh fs mkdir $$dir; \
+	done; \
+	./badgelink.sh fs upload $(SD_APP_DIR)/metadata.json ../../metadata/metadata.json; \
+	./badgelink.sh fs upload $(SD_APP_DIR)/icon16.png ../../metadata/icon16.png; \
+	./badgelink.sh fs upload $(SD_APP_DIR)/icon32.png ../../metadata/icon32.png; \
+	./badgelink.sh fs upload $(SD_APP_DIR)/icon64.png ../../metadata/icon64.png; \
+	./badgelink.sh fs upload $(SD_APP_DIR)/$(APP_EXECUTABLE) $(abspath $(BIN))
+
+# Removes the AppFS copy and the metadata in $(APP_DIR) of "make install".
+.PHONY: uninstall-appfs
+uninstall-appfs:
+	cd badgelink/tools; \
+	./badgelink.sh appfs delete $(APP_SLUG) || true; \
+	for f in metadata.json icon16.png icon32.png icon64.png; do \
+		./badgelink.sh fs delete $(APP_DIR)/$$f || true; \
+	done; \
+	./badgelink.sh fs rmdir $(APP_DIR) || true
 
 .PHONY: install-metadata
 install-metadata:

@@ -23,13 +23,21 @@ if(scummvm_plugins)
     set(plugin_files "")
     foreach(name ${scummvm_plugins})
         set(out ${CMAKE_BINARY_DIR}/plugins/${name}.plg)
+        # FreeType goes in the plugins that use it (components/scummvm/CMakeLists.txt).
+        set(extra_libs "")
+        set(extra_deps "")
+        get_property(freetype_plugins GLOBAL PROPERTY SCUMMVM_FREETYPE_PLUGINS)
+        if(name IN_LIST freetype_plugins)
+            set(extra_libs --extra-lib $<TARGET_FILE:freetype>)
+            set(extra_deps freetype)
+        endif()
         add_custom_command(OUTPUT ${out}
             COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/plugins
             COMMAND ${python} ${plugin_dir}/link_plugin.py --name ${name} --app $<TARGET_FILE:${exe}>
                 --lib $<TARGET_FILE:svm_plugin_${name}> --head $<TARGET_OBJECTS:svm_plugin_head>
                 --lds ${plugin_dir}/plugin.ld --out ${out} --cc ${CMAKE_C_COMPILER}
-                --nm ${tool_dir}/riscv32-esp-elf-nm --objcopy ${tool_dir}/riscv32-esp-elf-objcopy
-            DEPENDS ${exe} svm_plugin_${name} svm_plugin_head ${plugin_dir}/link_plugin.py ${plugin_dir}/plugin.ld
+                --nm ${tool_dir}/riscv32-esp-elf-nm --objcopy ${tool_dir}/riscv32-esp-elf-objcopy ${extra_libs}
+            DEPENDS ${exe} svm_plugin_${name} svm_plugin_head ${extra_deps} ${plugin_dir}/link_plugin.py ${plugin_dir}/plugin.ld
             COMMENT "Linking the ScummVM plugin ${name}"
             VERBATIM)
         list(APPEND plugin_files ${out})

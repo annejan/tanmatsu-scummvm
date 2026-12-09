@@ -37,6 +37,7 @@ def main():
     p = argparse.ArgumentParser()
     for opt in ("name", "app", "lib", "head", "lds", "out", "cc", "nm", "objcopy"):
         p.add_argument("--" + opt, required=True)
+    p.add_argument("--extra-lib", action="append", default=[], help="a library the plugin takes members from")
     p.add_argument("flags", nargs="*")
     a = p.parse_args()
 
@@ -50,7 +51,7 @@ def main():
     cmd = [a.cc, *a.flags, "-nostdlib", "-nostartfiles", "-Wl,--gc-sections", "-Wl,--no-warn-rwx-segments",
            f"-Wl,--defsym=__plugin_area={area:#x}", f"-Wl,--defsym=__plugin_area_end={area + size:#x}",
            f"-Wl,-T,{a.lds}", f"-Wl,--just-symbols={a.app}", *[f"-Wl,--wrap={w}" for w in wraps],
-           a.head, "-Wl,--whole-archive", a.lib, "-Wl,--no-whole-archive", "-Wl,-Map," + a.out + ".map",
+           a.head, "-Wl,--whole-archive", a.lib, "-Wl,--no-whole-archive", *a.extra_lib, "-Wl,-Map," + a.out + ".map",
            "-o", elf]
     r = subprocess.run(cmd)
     if r.returncode:

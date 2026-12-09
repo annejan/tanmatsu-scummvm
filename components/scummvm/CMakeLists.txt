@@ -44,7 +44,7 @@ set(port_srcs
 )
 
 set(requires badge-bsp badge_hid bootloader_support esp_driver_ppa esp_hw_support esp_lcd esp_mm esp_pm esp_timer
-    esp_app_format freertos hal pax-gfx)
+    esp_app_format espressif__freetype freertos hal pax-gfx)
 
 if(CMAKE_BUILD_EARLY_EXPANSION)
     # The first pass only collects the requirements.
@@ -58,7 +58,7 @@ endif()
 # has Beneath a Steel Sky only unless asked for more.
 option(SCUMMVM_PLUGINS "Build the engines as plugins for the SD card" ON)
 if(SCUMMVM_PLUGINS)
-    set(engines_default "sky;scumm;scumm-7-8;he;agi;sci;agos;cge;cge2;draci;drascula;dreamweb;got;griffon;hugo;lure;parallaction;queen;teenagent;tinsel")
+    set(engines_default "sky;scumm;scumm-7-8;he;agi;sci;agos;cge;cge2;draci;drascula;dreamweb;got;griffon;hugo;lure;made;parallaction;queen;teenagent;tinsel;zvision")
 elseif(SCUMMVM_RELEASE)
     set(engines_default "sky;scumm")
 else()
@@ -89,7 +89,7 @@ set(configure_flags
     --disable-flac --disable-zlib
     --disable-opengl-game --disable-opengl-game-classic --disable-opengl-game-shaders
     --disable-jpeg --disable-png --disable-gif --disable-theoradec --disable-vpx --disable-faad
-    --disable-fluidsynth --disable-fluidlite --disable-sonivox --disable-freetype2 --disable-readline
+    --disable-fluidsynth --disable-fluidlite --disable-sonivox --disable-readline
     --disable-libunity --disable-gtk --disable-sndio --disable-sdlnet --disable-libcurl --disable-enet
     --disable-discord
     # One OPL emulator is enough: DOSBox's, upstream's default.
@@ -100,6 +100,27 @@ set(configure_flags
 option(SCUMMVM_HIGHRES "Build ScummVM with its high resolution support and Bink" ON)
 if(NOT SCUMMVM_HIGHRES)
     list(APPEND configure_flags --disable-highres --disable-bink)
+endif()
+# FreeType, from the espressif/freetype component: Z-Vision (Zork Nemesis,
+# Zork Grand Inquisitor) needs it for its text. configure only has to find a
+# freetype-config; the component gives the headers and the library. FreeType
+# and ScummVM's TrueType code go in the plugins that use them, not in the app:
+# the app has no room for them (see below, freetype_plugins).
+set(freetype_plugins zvision glk)
+set(scummvm_freetype OFF)
+foreach(name ${freetype_plugins})
+    if(name IN_LIST SCUMMVM_ENGINES)
+        set(scummvm_freetype ON)
+    endif()
+endforeach()
+if(scummvm_freetype)
+    set(ft_prefix ${CMAKE_BINARY_DIR}/scummvm-freetype)
+    file(WRITE ${ft_prefix}/bin/freetype-config "#!/bin/sh\n# For ScummVM's configure: the flags come from the ESP-IDF component.\n")
+    file(CHMOD ${ft_prefix}/bin/freetype-config PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
+        GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+    list(APPEND configure_flags --enable-freetype2 --with-freetype2-prefix=${ft_prefix})
+else()
+    list(APPEND configure_flags --disable-freetype2)
 endif()
 string(REPLACE ";" "," engines_csv "${SCUMMVM_ENGINES}")
 list(APPEND configure_flags --enable-engine=${engines_csv})
@@ -123,7 +144,8 @@ if(NOT old_stamp STREQUAL stamp_text OR NOT EXISTS ${CFG}/config.h)
     message(STATUS "ScummVM: configure for ${SCUMMVM_ENGINES}")
     get_filename_component(cxx_dir ${CMAKE_CXX_COMPILER} DIRECTORY)
     execute_process(
-        COMMAND ${CMAKE_COMMAND} -E env "PATH=${cxx_dir}:$ENV{PATH}"
+        COMMAND ${CMAKE_COMMAND} -E env "PATH=${cxx_dir}:$ENV{PATH}" "PKG_CONFIG_LIBDIR=${CFG}/no-pkgconfig"
+            "PKG_CONFIG_PATH="
             "CXXFLAGS=-march=rv32imafc_zicsr_zifencei -mabi=ilp32f"
             sh ${S}/configure ${configure_flags}
         WORKING_DIRECTORY ${CFG}
@@ -148,6 +170,14 @@ if(NOT old_stamp STREQUAL stamp_text OR NOT EXISTS ${CFG}/config.h)
         file(READ ${CFG}/config.h h)
         string(REPLACE "#undef DYNAMIC_MODULES"
             "#define DYNAMIC_MODULES\n#define UNCACHED_PLUGINS\n#define PLUGIN_SUFFIX \".plg\"" h "${h}")
+        file(WRITE ${CFG}/config.h "${h}")
+    endif()
+    if(scummvm_freetype)
+        # Only the plugins that use FreeType see USE_FREETYPE2 (their own
+        # compile definition): the app's copies of graphics/fonts/ttf.cpp and
+        # freetype.cpp then compile to nothing.
+        file(READ ${CFG}/config.h h)
+        string(REPLACE "#define USE_FREETYPE2\n" "/* USE_FREETYPE2: only in the plugins that use it */\n" h "${h}")
         file(WRITE ${CFG}/config.h "${h}")
     endif()
     file(WRITE ${stamp_file} "${stamp_text}")
@@ -265,6 +295,7 @@ endif()
 # Upstream code is not ours to fix: no warnings. -Os: the whole of ScummVM
 # must fit in AppFS next to the other apps, and most of it runs seldom.
 set_source_files_properties(${upstream_srcs} PROPERTIES COMPILE_OPTIONS "${scummvm_opts};-w;-Os")
+
 # The backend sees upstream's headers the same way.
 set(port_cpp_srcs ${port_srcs})
 list(FILTER port_cpp_srcs INCLUDE REGEX "\\.cpp$")
@@ -293,6 +324,17 @@ if(scummvm_plugins)
             target_compile_definitions(svm_plugin_${name} PRIVATE SCUMMVM_RELEASE)
         endif()
         list(APPEND plugin_libs $<TARGET_FILE:svm_plugin_${name}>)
+        if(name IN_LIST freetype_plugins)
+            # ScummVM's TrueType code with FreeType on, and the FreeType
+            # library itself (the main project's CMakeLists.txt links it in).
+            target_sources(svm_plugin_${name} PRIVATE ${S}/graphics/fonts/ttf.cpp ${S}/graphics/fonts/freetype.cpp)
+            target_compile_definitions(svm_plugin_${name} PRIVATE USE_FREETYPE2)
+            target_include_directories(svm_plugin_${name} PRIVATE
+                $<TARGET_PROPERTY:freetype,INTERFACE_INCLUDE_DIRECTORIES>)
+            add_dependencies(svm_plugin_${name} freetype)
+            list(APPEND plugin_libs $<TARGET_FILE:freetype>)
+            set_property(GLOBAL APPEND PROPERTY SCUMMVM_FREETYPE_PLUGINS ${name})
+        endif()
         list(APPEND plugin_targets svm_plugin_${name})
     endforeach()
     add_library(svm_plugin_head OBJECT EXCLUDE_FROM_ALL plugin/plugin_head.c)

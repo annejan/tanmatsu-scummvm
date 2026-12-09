@@ -69,6 +69,8 @@ public:
     void logMessage(LogMessageType::Type type, const char* message) override;
     void addSysArchivesToSearchSet(Common::SearchSet& s, int priority) override;
 
+    Common::WriteStream* createConfigWriteStream() override;
+
 protected:
     Common::Path getDefaultConfigFileName() override { return Common::Path(SCUMMVM_DIR "/scummvm.ini"); }
     Common::Path getDefaultLogFileName() override { return Common::Path(); }
@@ -240,6 +242,27 @@ static void main_task(void* arg) {
     // task may be in it, and the restart frees everything anyway.
     back_to_launcher();
     vTaskDelete(NULL);
+}
+
+static scummvm_config_saved_fn s_config_saved = nullptr;
+
+extern "C" void scummvm_tanmatsu_on_config_saved(scummvm_config_saved_fn fn) {
+    s_config_saved = fn;
+}
+
+// ScummVM saves scummvm.ini at its first start, when there is none yet, and
+// after --add has searched for games. Only a save over an existing file
+// tells main/main.c that a search ended.
+Common::WriteStream* OSystem_Tanmatsu::createConfigWriteStream() {
+    struct stat st;
+    const bool  existed = stat(SCUMMVM_DIR "/scummvm.ini", &st) == 0;
+    Common::WriteStream* stream = OSystem::createConfigWriteStream();
+    if (existed && stream != nullptr && s_config_saved != nullptr) {
+        scummvm_config_saved_fn fn = s_config_saved;
+        s_config_saved = nullptr;
+        fn();
+    }
+    return stream;
 }
 
 extern "C" void scummvm_tanmatsu_start(int argc, const char* const* argv, scummvm_fatal_fn fatal) {
