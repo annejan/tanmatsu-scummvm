@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 #include "esp_err.h"
 
@@ -22,6 +23,11 @@ void      audio_stop(void);
 /// Hardware volume, 0-100.
 void audio_set_volume(int percent);
 int  audio_get_volume(void);
+
+// With no headphones in, the speaker plays only one of the codec's two
+// channels: the output is then mixed to mono and sent on both. The event
+// pump (port/tanmatsu_events.cpp) reports the audio jack here.
+void audio_set_headphones(bool in);
 
 #ifdef __cplusplus
 }

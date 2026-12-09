@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "bsp/audio.h"
+#include "bsp/input.h"
 #include "driver/i2s_common.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -39,6 +40,8 @@ static audio_fill_cb_t   fill_cb      = NULL;
 static volatile bool     running      = false;
 // The BSP scales this so that 100 stays below the level where the speaker clips.
 static int               volume       = 100;
+// Stereo until the jack says otherwise (audio_set_headphones()).
+static volatile bool     headphones   = true;
 
 // In internal RAM, so the output path never competes with the renderer for PSRAM.
 static int16_t ring[AUDIO_BLOCKS][AUDIO_BLOCK_FRAMES * 2];
@@ -51,6 +54,15 @@ static void mix_task_entry(void* arg) {
             continue;
         }
         fill_cb(ring[next], AUDIO_BLOCK_FRAMES);
+        if (!headphones) {
+            // The speaker plays one channel (tanmatsu-esp32ami 03fb1d1): give
+            // it both, so that a sound panned to the other side is not lost.
+            int16_t* frame = ring[next];
+            for (int i = 0; i < AUDIO_BLOCK_FRAMES; i++, frame += 2) {
+                const int16_t mono = (int16_t)(((int32_t)frame[0] + frame[1]) / 2);
+                frame[0] = frame[1] = mono;
+            }
+        }
         next = (next + 1) % AUDIO_BLOCKS;
         xSemaphoreGive(full_blocks);
     }
@@ -117,6 +129,11 @@ esp_err_t audio_start(audio_fill_cb_t fill) {
 
     audio_set_volume(volume);
     bsp_audio_set_amplifier(true);
+    bool jack = true;
+    if (bsp_input_read_action(BSP_INPUT_ACTION_TYPE_AUDIO_JACK, &jack) == ESP_OK) {
+        audio_set_headphones(jack);
+        ESP_LOGI(TAG, "Audio jack at start: %s", jack ? "headphones" : "speaker");
+    }
 
     // A new, empty ring: both tasks start at block 0.
     if (free_blocks != NULL) {
@@ -164,4 +181,11 @@ void audio_set_volume(int percent) {
 
 int audio_get_volume(void) {
     return volume;
+}
+
+void audio_set_headphones(bool in) {
+    if (in != headphones) {
+        ESP_LOGI(TAG, "%s", in ? "Headphones in: stereo" : "No headphones: mono on the speaker");
+    }
+    headphones = in;
 }
