@@ -29,6 +29,7 @@ set(S ${CMAKE_CURRENT_LIST_DIR}/scummvm)
 set(port_srcs
     port/audio.c
     port/crashlog.c
+    port/dircache.c
     port/display.c
     port/fastread.c
     port/panel_refresh.c
@@ -364,6 +365,11 @@ target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=exit")
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_lcd_dpi_panel_register_event_callbacks")
 # Big reads from the SD card skip stdio, into an aligned buffer (port/fastread.c).
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=fread")
+# "Is this file there?" from folder listings in RAM, and what empties them
+# (port/dircache.c).
+foreach(sym access fopen open unlink rename mkdir rmdir)
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${sym}")
+endforeach()
 # Keep a crash report for the next run (port/crashlog.c)
 if(NOT SCUMMVM_RELEASE)
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_panic_handler")
