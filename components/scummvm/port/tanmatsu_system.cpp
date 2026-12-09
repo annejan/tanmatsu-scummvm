@@ -25,6 +25,7 @@
 #include "audio.h"
 #include "bsp/device.h"
 #include "crashlog.h"
+#include "profiler.h"
 #include "display.h"
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
@@ -222,6 +223,7 @@ static const char* const* s_argv = nullptr;
 static void heartbeat_task(void* arg) {
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(5000));
+        profiler_flush();
         ESP_LOGI(TAG, "heartbeat: internal %u free (%u lowest), psram %u free (%u lowest), mixer worst %ld us",
                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
                  (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
@@ -236,6 +238,9 @@ void tanmatsu_add_plugin_provider();  // tanmatsu_plugins.cpp
 #endif
 
 static void main_task(void* arg) {
+#ifndef SCUMMVM_RELEASE
+    profiler_start();  // samples this task's core: ScummVM's
+#endif
 #ifdef DYNAMIC_MODULES
     tanmatsu_add_plugin_provider();
 #endif

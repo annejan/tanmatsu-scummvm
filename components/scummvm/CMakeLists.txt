@@ -33,6 +33,7 @@ set(port_srcs
     port/display.c
     port/fastread.c
     port/panel_refresh.c
+    port/profiler.c
     port/sdlog.c
     port/usb_mouse.c
     port/tanmatsu_events.cpp
@@ -44,7 +45,7 @@ set(port_srcs
     port/tanmatsu_system.cpp
 )
 
-set(requires badge-bsp badge_hid bootloader_support esp_driver_ppa esp_hw_support esp_lcd esp_mm esp_pm esp_timer
+set(requires badge-bsp badge_hid bootloader_support esp_driver_gptimer esp_driver_ppa esp_hw_support esp_lcd esp_mm esp_pm esp_timer
     esp_app_format espressif__freetype freertos hal pax-gfx)
 
 if(CMAKE_BUILD_EARLY_EXPANSION)
