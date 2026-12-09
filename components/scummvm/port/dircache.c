@@ -55,7 +55,9 @@
 // A debug build logs every fopen() that takes longer than this.
 #define SLOW_OPEN_US  5000
 
+#ifndef SCUMMVM_RELEASE
 static const char TAG[] = "dircache";
+#endif
 
 typedef struct {
     char*   path;   // the folder, lower case, without a trailing '/'
