@@ -30,6 +30,8 @@ set(port_srcs
     port/audio.c
     port/crashlog.c
     port/display.c
+    port/fastread.c
+    port/panel_refresh.c
     port/sdlog.c
     port/usb_mouse.c
     port/tanmatsu_events.cpp
@@ -315,6 +317,11 @@ endif()
 
 # exit() goes back to the launcher (port/tanmatsu_system.cpp).
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=exit")
+# The panel driver's callbacks go through port/panel_refresh.c, for the
+# refresh signal that ends the wait after a flip (port/display.c).
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_lcd_dpi_panel_register_event_callbacks")
+# Big reads from the SD card skip stdio, into an aligned buffer (port/fastread.c).
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=fread")
 # Keep a crash report for the next run (port/crashlog.c)
 if(NOT SCUMMVM_RELEASE)
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_panic_handler")

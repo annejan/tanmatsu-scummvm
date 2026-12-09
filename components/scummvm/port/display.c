@@ -26,6 +26,7 @@
 #include "esp_heap_caps.h"
 #include "esp_lcd_mipi_dsi.h"
 #include "esp_log.h"
+#include "panel_refresh.h"
 #include "esp_rom_sys.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -66,8 +67,9 @@ static ppa_srm_rotation_angle_t ppa_rotation  = PPA_SRM_ROTATION_ANGLE_0;
 
 // Handing a buffer to the driver only makes the DSI switch to it when the
 // current refresh ends. Until then the old front buffer may still be scanned
-// out, so it is not written again until a full refresh (about 16.7 ms at
-// 60 Hz) has passed since the flip. A little more than one period is enough.
+// out, so it is not written again until the panel signals the end of that
+// refresh (port/panel_refresh.c). Without the signal, wait a full refresh
+// (about 16.7 ms at 60 Hz) after the flip: a little more than one period.
 #define FLIP_SETTLE_US 16800
 static int64_t last_flip_us = 0;
 
@@ -303,10 +305,30 @@ static void present_now(const uint16_t* picture) {
     }
 
     if (panel_fb_back != NULL && last_flip_us != 0) {
-        int64_t wait = FLIP_SETTLE_US - (esp_timer_get_time() - last_flip_us);
-        if (wait > 0) {
-            sleep_us((uint32_t)wait);
+#ifndef SCUMMVM_RELEASE
+        const int64_t wait_start_us = esp_timer_get_time();
+#endif
+        bool refreshed = panel_refresh_available() && panel_refresh_wait(100);
+#ifndef SCUMMVM_RELEASE
+        static int64_t refresh_wait_us;
+        static int     refresh_waits, refresh_timeouts;
+        refresh_timeouts += panel_refresh_available() && !refreshed;
+#endif
+        if (!refreshed) {
+            int64_t wait = FLIP_SETTLE_US - (esp_timer_get_time() - last_flip_us);
+            if (wait > 0) {
+                sleep_us((uint32_t)wait);
+            }
         }
+#ifndef SCUMMVM_RELEASE
+        refresh_wait_us += esp_timer_get_time() - wait_start_us;
+        if (++refresh_waits == 600) {
+            ESP_LOGI(TAG, "Flip wait: %.1f ms a frame on average, %d of 600 without a refresh signal",
+                     refresh_wait_us / 1000.0 / refresh_waits, refresh_timeouts);
+            refresh_wait_us = 0;
+            refresh_waits = refresh_timeouts = 0;
+        }
+#endif
     }
 
     bool drawn = false;
@@ -360,6 +382,8 @@ static void present_now(const uint16_t* picture) {
     // background, and the next frame must not draw into it before it is done.
     bsp_display_wait(UINT32_MAX);
     last_flip_us = esp_timer_get_time();
+    // A refresh signal from before the flip does not free the old buffer.
+    panel_refresh_clear();
 
     if (panel_fb_back != NULL) {
         uint16_t* previous = panel_fb;
