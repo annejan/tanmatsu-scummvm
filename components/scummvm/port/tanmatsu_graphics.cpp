@@ -28,12 +28,39 @@ static char const TAG[] = "graphics";
 #define OVERLAY_HEIGHT 240
 
 static const Graphics::PixelFormat kFormat565(2, 5, 6, 5, 0, 11, 5, 0, 0);
+// Games that draw in RGB555, such as Humongous's: converted to RGB565 when
+// the picture is shown, instead of by ScummVM on every blit. Not first in
+// getSupportedFormats(): an engine that asks for no format gets the first,
+// and Z-Vision's films decode to RGB565 (TrueMotion1), so with an RGB555
+// screen every film frame took ScummVM's slow per-pixel conversion.
+static const Graphics::PixelFormat kFormat555(2, 5, 5, 5, 0, 10, 5, 0, 0);
 // Games that draw in 32 bits, such as The Griffon Legend: converted to
 // RGB565 when the picture is shown.
 static const Graphics::PixelFormat kFormat8888(4, 8, 8, 8, 8, 24, 16, 8, 0);
 
 static inline uint16_t rgb565(byte r, byte g, byte b) {
     return (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+}
+
+// RGB555 to RGB565: red and green one bit up, green's new low bit 0.
+static inline uint16_t from555(uint16_t p) {
+    return (uint16_t)(((p & 0x7fe0) << 1) | (p & 0x001f));
+}
+
+// A row of RGB555 pixels to RGB565, two at a time where both are aligned.
+static void row555(uint16_t* dst, const uint16_t* src, int w) {
+    int x = 0;
+    if (((uintptr_t)dst & 3) == 0 && ((uintptr_t)src & 3) == 0) {
+        const uint32_t* s2 = (const uint32_t*)src;
+        uint32_t*       d2 = (uint32_t*)dst;
+        for (; x + 1 < w; x += 2) {
+            const uint32_t v = *s2++;
+            *d2++            = ((v & 0x7fe07fe0u) << 1) | (v & 0x001f001fu);
+        }
+    }
+    for (; x < w; x++) {
+        dst[x] = from555(src[x]);
+    }
 }
 
 // A pixel of a 32-bit game picture, in whatever order the game asked for.
@@ -70,6 +97,7 @@ bool TanmatsuGraphicsManager::hasFeature(OSystem::Feature f) const {
 }
 
 void TanmatsuGraphicsManager::setFeatureState(OSystem::Feature f, bool enable) {
+    _changed = true;
     if (f == OSystem::kFeatureCursorPalette) {
         _cursorPaletteEnabled = enable;
     }
@@ -85,14 +113,16 @@ bool TanmatsuGraphicsManager::getFeatureState(OSystem::Feature f) const {
 Common::List<Graphics::PixelFormat> TanmatsuGraphicsManager::getSupportedFormats() const {
     Common::List<Graphics::PixelFormat> list;
     list.push_back(kFormat565);
+    list.push_back(kFormat555);
     list.push_back(Graphics::PixelFormat::createFormatCLUT8());
     list.push_back(kFormat8888);
     return list;
 }
 
 void TanmatsuGraphicsManager::initSize(uint width, uint height, const Graphics::PixelFormat* format) {
+    _changed = true;
     Graphics::PixelFormat wanted = format ? *format : Graphics::PixelFormat::createFormatCLUT8();
-    if (wanted != kFormat565 && wanted.bytesPerPixel != 1 && wanted.bytesPerPixel != 4) {
+    if (wanted != kFormat565 && wanted != kFormat555 && wanted.bytesPerPixel != 1 && wanted.bytesPerPixel != 4) {
         ESP_LOGW(TAG, "Pixel format %s not supported, using 8-bit", wanted.toString().c_str());
         wanted = Graphics::PixelFormat::createFormatCLUT8();
     }
@@ -110,6 +140,7 @@ void TanmatsuGraphicsManager::initSize(uint width, uint height, const Graphics::
 }
 
 void TanmatsuGraphicsManager::setPalette(const byte* colors, uint start, uint num) {
+    _changed = true;
     assert(start + num <= 256);
     memcpy(_paletteRGB + start * 3, colors, num * 3);
     for (uint i = 0; i < num; i++) {
@@ -123,6 +154,7 @@ void TanmatsuGraphicsManager::grabPalette(byte* colors, uint start, uint num) co
 }
 
 void TanmatsuGraphicsManager::setCursorPalette(const byte* colors, uint start, uint num) {
+    _changed = true;
     assert(start + num <= 256);
     for (uint i = 0; i < num; i++) {
         _cursorPalette565[start + i] = rgb565(colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2]);
@@ -131,14 +163,17 @@ void TanmatsuGraphicsManager::setCursorPalette(const byte* colors, uint start, u
 }
 
 void TanmatsuGraphicsManager::copyRectToScreen(const void* buf, int pitch, int x, int y, int w, int h) {
+    _changed = true;
     _screen.copyRectToSurface(buf, pitch, x, y, w, h);
 }
 
 void TanmatsuGraphicsManager::fillScreen(uint32 col) {
+    _changed = true;
     _screen.fillRect(Common::Rect(_screen.w, _screen.h), col);
 }
 
 void TanmatsuGraphicsManager::fillScreen(const Common::Rect& r, uint32 col) {
+    _changed = true;
     Common::Rect clipped = r;
     clipped.clip(Common::Rect(_screen.w, _screen.h));
     if (!clipped.isEmpty()) {
@@ -147,6 +182,7 @@ void TanmatsuGraphicsManager::fillScreen(const Common::Rect& r, uint32 col) {
 }
 
 void TanmatsuGraphicsManager::setShakePos(int shakeXOffset, int shakeYOffset) {
+    _changed = true;
     _shakeX = shakeXOffset;
     _shakeY = shakeYOffset;
 }
@@ -154,6 +190,7 @@ void TanmatsuGraphicsManager::setShakePos(int shakeXOffset, int shakeYOffset) {
 // ---- Overlay ----
 
 void TanmatsuGraphicsManager::showOverlay(bool inGUI) {
+    _changed = true;
     if (_overlayVisible) {
         return;
     }
@@ -165,6 +202,7 @@ void TanmatsuGraphicsManager::showOverlay(bool inGUI) {
 }
 
 void TanmatsuGraphicsManager::hideOverlay() {
+    _changed = true;
     if (!_overlayVisible) {
         return;
     }
@@ -178,6 +216,7 @@ void TanmatsuGraphicsManager::hideOverlay() {
 // menus: it must then hold the game's picture. Scaled to the overlay's
 // size; 320x200 to 320x240 is also the shape the game is shown in.
 void TanmatsuGraphicsManager::clearOverlay() {
+    _changed = true;
     const int ow = _overlay.w, oh = _overlay.h;
     const int gw = _screen.w, gh = _screen.h;
     if (gw <= 0 || gh <= 0) {
@@ -198,9 +237,11 @@ void TanmatsuGraphicsManager::clearOverlay() {
                 dst[x] = color565(_screen.format, src[x * gw / ow]);
             }
         } else {
-            const uint16_t* src = (const uint16_t*)_screen.getBasePtr(0, sy);
+            const uint16_t* src    = (const uint16_t*)_screen.getBasePtr(0, sy);
+            const bool      is555  = _screen.format == kFormat555;
             for (int x = 0; x < ow; x++) {
-                dst[x] = src[x * gw / ow];
+                const uint16_t p = src[x * gw / ow];
+                dst[x]           = is555 ? from555(p) : p;
             }
         }
     }
@@ -213,6 +254,7 @@ void TanmatsuGraphicsManager::grabOverlay(Graphics::Surface& surface) const {
 }
 
 void TanmatsuGraphicsManager::copyRectToOverlay(const void* buf, int pitch, int x, int y, int w, int h) {
+    _changed = true;
     // The GUI can hand over rectangles that stick out: clip them.
     const byte* src = (const byte*)buf;
     if (x < 0) {
@@ -236,12 +278,14 @@ void TanmatsuGraphicsManager::copyRectToOverlay(const void* buf, int pitch, int 
 // ---- Pointer ----
 
 bool TanmatsuGraphicsManager::showMouse(bool visible) {
+    _changed = true;
     bool last      = _cursorVisible;
     _cursorVisible = visible;
     return last;
 }
 
 void TanmatsuGraphicsManager::warpMouse(int x, int y) {
+    _changed = true;
     _mouseX = CLIP<int>(x, 0, shownWidth() - 1);
     _mouseY = CLIP<int>(y, 0, shownHeight() - 1);
     // The event manager learns the pointer's place from events only.
@@ -256,14 +300,16 @@ bool TanmatsuGraphicsManager::moveMouse(int dx, int dy) {
     if (x == _mouseX && y == _mouseY) {
         return false;
     }
-    _mouseX = x;
-    _mouseY = y;
+    _mouseX  = x;
+    _mouseY  = y;
+    _changed = true;
     return true;
 }
 
 void TanmatsuGraphicsManager::setMouseCursor(const void* buf, uint w, uint h, int hotspotX, int hotspotY,
                                              uint32 keycolor, const Graphics::PixelFormat* format,
                                              const byte* mask, frac_t scaleX, frac_t scaleY) {
+    _changed = true;
     Graphics::PixelFormat f = format ? *format : Graphics::PixelFormat::createFormatCLUT8();
     if (_cursor.w != (int16)w || _cursor.h != (int16)h || _cursor.format != f) {
         _cursor.free();
@@ -393,6 +439,16 @@ void TanmatsuGraphicsManager::convertGame(uint16_t* out) {
                 const int sx = x - _shakeX;
                 dst[x]       = (sx < 0 || sx >= w) ? 0 : color565(_screen.format, src[sx]);
             }
+        } else if (_screen.format == kFormat555) {
+            const uint16_t* src = (const uint16_t*)_screen.getBasePtr(0, sy);
+            if (_shakeX == 0) {
+                row555(dst, src, w);
+            } else {
+                for (int x = 0; x < w; x++) {
+                    const int sx = x - _shakeX;
+                    dst[x]       = (sx < 0 || sx >= w) ? 0 : from555(src[sx]);
+                }
+            }
         } else {
             const uint16_t* src = (const uint16_t*)_screen.getBasePtr(0, sy);
             if (_shakeX == 0) {
@@ -408,6 +464,10 @@ void TanmatsuGraphicsManager::convertGame(uint16_t* out) {
 }
 
 void TanmatsuGraphicsManager::updateScreen() {
+    if (!_changed) {
+        return;
+    }
+    _changed         = false;
     const int width  = shownWidth();
     const int height = shownHeight();
     setPresentSize(width, height);

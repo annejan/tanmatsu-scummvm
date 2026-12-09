@@ -297,7 +297,13 @@ endif()
 # Upstream code is not ours to fix: no warnings. -Os: the whole of ScummVM
 # must fit in AppFS next to the other apps, and most of it runs seldom.
 set_source_files_properties(${upstream_srcs} PROPERTIES COMPILE_OPTIONS "${scummvm_opts};-w;-Os")
-
+# Except the pixel loops every 16-bit game runs each frame: at -Os the
+# PixelFormat helpers (isCLUT8, rBits, expand) are not inlined, and blits
+# that convert formats call them for every pixel (Zork Nemesis profile of
+# 2026-12-09).
+set(hot_srcs ${upstream_srcs})
+list(FILTER hot_srcs INCLUDE REGEX "/graphics/(managed_surface|surface|blit/[a-z0-9_-]+)\\.cpp$")
+set_source_files_properties(${hot_srcs} PROPERTIES COMPILE_OPTIONS "${scummvm_opts};-w;-O2")
 # The backend sees upstream's headers the same way.
 set(port_cpp_srcs ${port_srcs})
 list(FILTER port_cpp_srcs INCLUDE REGEX "\\.cpp$")

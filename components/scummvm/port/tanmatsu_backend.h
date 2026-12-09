@@ -77,7 +77,10 @@ public:
     void grabPalette(byte* colors, uint start, uint num) const override;
 
     void               copyRectToScreen(const void* buf, int pitch, int x, int y, int w, int h) override;
-    Graphics::Surface* lockScreen() override { return &_screen; }
+    Graphics::Surface* lockScreen() override {
+        _changed = true;
+        return &_screen;
+    }
     void               unlockScreen() override {}
     void               fillScreen(uint32 col) override;
     void               fillScreen(const Common::Rect& r, uint32 col) override;
@@ -145,6 +148,11 @@ private:
     int       _outWidth    = 0;
     int       _outHeight   = 0;
     uint32    _lastPresent = 0;
+    // Something on the panel changed since the last updateScreen(). Without
+    // a change updateScreen() presents nothing: Z-Vision calls it twice in
+    // each turn of its film loop, and each present waits for a panel
+    // refresh.
+    bool _changed = true;
 
     TanmatsuEvents* _events = nullptr;
 };
