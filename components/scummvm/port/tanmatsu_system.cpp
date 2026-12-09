@@ -215,15 +215,18 @@ static const char* const* s_argv = nullptr;
 
 #ifndef SCUMMVM_RELEASE
 // Every 5 seconds: free memory and the worst mixer call. A port that dies
-// quietly leaves this as its last word.
+// quietly leaves this as its last word. Only the O(1) heap figures: the
+// largest free block walks every block with interrupts off, 15-27 ms with
+// many small allocations, and a late panel refresh shows light blue
+// (found by tanmatsu-fallout).
 static void heartbeat_task(void* arg) {
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(5000));
-        ESP_LOGI(TAG, "heartbeat: internal %u free (%u largest), psram %u free (%u largest), mixer worst %ld us",
+        ESP_LOGI(TAG, "heartbeat: internal %u free (%u lowest), psram %u free (%u lowest), mixer worst %ld us",
                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
-                 (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+                 (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
-                 (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM), (long)tanmatsu_mixer_worst_us());
+                 (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM), (long)tanmatsu_mixer_worst_us());
     }
 }
 #endif
