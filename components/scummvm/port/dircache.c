@@ -13,6 +13,15 @@
 // names in lower case: FAT compares names without case. Anything that can
 // add or remove a file (fopen or open for writing, unlink, rename, mkdir,
 // rmdir) empties the whole cache; ScummVM writes seldom (settings, saves).
+//
+// Open read handles of big files are kept, too. Opening a big file takes
+// about 68 ms, because FatFS fast seek maps all its clusters at every open
+// (tanmatsu-fallout measured up to 1.3 s while other reads wait). Z-Vision
+// opens its .zfs archive again for every file it reads from it. fclose() of
+// a big file opened for reading keeps the handle (fclose is wrapped too),
+// and the next fopen() of the same path for reading gets it back, at its
+// start. Any write closes the kept handles. After tanmatsu-fallout
+// (components/fallout_port/port/fo_tanmatsu.cpp, dat_files).
 
 #include "dircache.h"
 
@@ -31,11 +40,22 @@
 
 #include "crashlog.h"
 #include "esp_heap_caps.h"
+#include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 
 #define CACHE_DIRS 32
 #define PREFIX     "/sd/"
+
+// Kept read handles: the mount allows 24 open files (main/main.c).
+#define KEPT_FILES    4
+// Smaller files open fast enough: fast seek has few clusters to map.
+#define KEPT_MIN_SIZE (1024 * 1024)
+// A debug build logs every fopen() that takes longer than this.
+#define SLOW_OPEN_US  5000
+
+static const char TAG[] = "dircache";
 
 typedef struct {
     char*   path;   // the folder, lower case, without a trailing '/'
@@ -57,6 +77,52 @@ int __real_unlink(const char* path);
 int __real_rename(const char* from, const char* to);
 int __real_mkdir(const char* path, mode_t mode);
 int __real_rmdir(const char* path);
+int __real_fclose(FILE* f);
+
+typedef struct {
+    FILE*    file;    // NULL: free
+    bool     in_use;  // between fopen() and fclose()
+    bool     stale;   // a write came: close at its fclose()
+    uint32_t used;    // for replacing the oldest idle one
+    char     path[256];
+} kept_file_t;
+
+static kept_file_t       kept[KEPT_FILES];
+static uint32_t          kept_tick;
+static SemaphoreHandle_t kept_lock;
+static StaticSemaphore_t kept_lock_buffer;
+
+static void kept_take(void) {
+    if (kept_lock == NULL) {
+        kept_lock = xSemaphoreCreateMutexStatic(&kept_lock_buffer);
+    }
+    xSemaphoreTake(kept_lock, portMAX_DELAY);
+}
+
+static void kept_give(void) {
+    xSemaphoreGive(kept_lock);
+}
+
+// Closes the idle kept handles; those in use close at their fclose().
+static void kept_close_idle(void) {
+    kept_take();
+    for (int i = 0; i < KEPT_FILES; i++) {
+        if (kept[i].file == NULL) {
+            continue;
+        }
+        if (kept[i].in_use) {
+            kept[i].stale = true;
+        } else {
+            __real_fclose(kept[i].file);
+            memset(&kept[i], 0, sizeof(kept[i]));
+        }
+    }
+    kept_give();
+}
+
+static bool read_only(const char* mode) {
+    return mode != NULL && mode[0] == 'r' && strchr(mode, '+') == NULL;
+}
 
 static void take(void) {
     if (lock == NULL) {
@@ -82,6 +148,7 @@ void dircache_clear(void) {
         free_dir(&dirs[i]);
     }
     give();
+    kept_close_idle();
 }
 
 static void lower(char* s) {
@@ -199,11 +266,106 @@ int __wrap_access(const char* path, int mode) {
     return __real_access(path, mode);
 }
 
+// A kept handle of path, idle, now in use again; or NULL.
+static FILE* kept_reuse(const char* path) {
+    FILE* found = NULL;
+    kept_take();
+    for (int i = 0; i < KEPT_FILES; i++) {
+        if (kept[i].file != NULL && !kept[i].in_use && !kept[i].stale && strcmp(kept[i].path, path) == 0) {
+            kept[i].in_use = true;
+            kept[i].used   = ++kept_tick;
+            found          = kept[i].file;
+            break;
+        }
+    }
+    kept_give();
+    if (found != NULL) {
+        clearerr(found);
+        fseek(found, 0, SEEK_SET);
+    }
+    return found;
+}
+
+// Keeps a new handle of a big file at its fclose(), in a free slot or in
+// the slot of the oldest idle one.
+static void kept_add(FILE* f, const char* path) {
+    struct stat st;
+    if (strlen(path) >= sizeof(kept[0].path) || fstat(fileno(f), &st) != 0 || st.st_size < KEPT_MIN_SIZE) {
+        return;
+    }
+    kept_take();
+    kept_file_t* slot = NULL;
+    for (int i = 0; i < KEPT_FILES; i++) {
+        if (kept[i].file == NULL) {
+            slot = &kept[i];
+            break;
+        }
+        if (!kept[i].in_use && (slot == NULL || kept[i].used < slot->used)) {
+            slot = &kept[i];
+        }
+    }
+    if (slot != NULL) {
+        if (slot->file != NULL) {
+            __real_fclose(slot->file);
+        }
+        memset(slot, 0, sizeof(*slot));
+        slot->file   = f;
+        slot->in_use = true;
+        slot->used   = ++kept_tick;
+        strcpy(slot->path, path);
+    }
+    kept_give();
+}
+
 FILE* __wrap_fopen(const char* path, const char* mode) {
-    if (mode != NULL && (strchr(mode, 'w') || strchr(mode, 'a') || strchr(mode, '+'))) {
+    if (mode != NULL && !read_only(mode)) {
         dircache_clear();
     }
-    return __real_fopen(path, mode);
+    const bool keep = path != NULL && read_only(mode) && strncmp(path, PREFIX, strlen(PREFIX)) == 0;
+    if (keep) {
+        FILE* f = kept_reuse(path);
+        if (f != NULL) {
+            return f;
+        }
+    }
+#ifndef SCUMMVM_RELEASE
+    const int64_t start = esp_timer_get_time();
+#endif
+    FILE* f = __real_fopen(path, mode);
+    if (f == NULL && (errno == EMFILE || errno == ENFILE)) {
+        // The kept handles count against the mount's open files.
+        kept_close_idle();
+        f = __real_fopen(path, mode);
+    }
+#ifndef SCUMMVM_RELEASE
+    const int64_t took = esp_timer_get_time() - start;
+    if (took >= SLOW_OPEN_US) {
+        ESP_LOGW(TAG, "fopen took %lld ms: %s", (long long)(took / 1000), path);
+    }
+#endif
+    if (f != NULL && keep) {
+        kept_add(f, path);
+    }
+    return f;
+}
+
+int __wrap_fclose(FILE* f) {
+    if (f != NULL) {
+        kept_take();
+        for (int i = 0; i < KEPT_FILES; i++) {
+            if (kept[i].file == f) {
+                if (kept[i].stale) {
+                    memset(&kept[i], 0, sizeof(kept[i]));
+                    break;  // closed below
+                }
+                kept[i].in_use = false;
+                kept_give();
+                return 0;
+            }
+        }
+        kept_give();
+    }
+    return __real_fclose(f);
 }
 
 int __wrap_open(const char* path, int flags, ...) {
