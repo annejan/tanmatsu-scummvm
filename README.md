@@ -8,7 +8,7 @@ keyboard, pointer, USB mouse and files.
 
 The engines are plugins: files next to the app on the SD card, which
 the app loads when a game starts (see [Engines as plugins](#engines-as-plugins)).
-There are eighteen:
+There are twenty:
 
 | Plugin | Games |
 |---|---|
@@ -29,10 +29,14 @@ There are eighteen:
 | `hugo.plg` | Hugo's House of Horrors, Hugo 2 and 3. |
 | `got.plg` | God of Thunder. |
 | `griffon.plg` | The Griffon Legend (without sound: it is Ogg Vorbis). |
+| `made.plg` | Return to Zork, Rodney's Funscreen, The Manhole. |
+| `zvision.plg` | Zork Nemesis and Zork: Grand Inquisitor. |
 
 Some engines need a data file of ScummVM's next to the game:
 `queen.tbl`, `lure.dat`, `drascula.dat`, `teenagent.dat`, `hugo.dat`,
-`got.aud` and `got.gfx`, from `dists/engine-data` in ScummVM.
+`got.aud` and `got.gfx`, from `dists/engine-data` in ScummVM. Zork
+Nemesis and Grand Inquisitor need ScummVM's `fonts.dat` (also from
+`dists/engine-data`) in `/scummvm/data`.
 
 Tested on the badge:
 
@@ -65,6 +69,9 @@ Tested on the badge:
 | Dragon History | Freeware, English (`dh-en-2012.zip`) | Plays. |
 | Hugo's House of Horrors | DOS shareware | Plays. |
 | Waxworks | GOG (DOS) | Plays, with music. |
+| Return to Zork | GOG (from its CD image) | Plays, with the videos and speech. No music: GOG's music is Ogg Vorbis. |
+| Zork Nemesis | GOG | Plays, with smooth videos, speech and music. Save and load work. |
+| Zork: Grand Inquisitor | GOG (DVD version) | Plays, with the videos, speech and music. Save and load work. |
 | Putt-Putt Goes to the Moon, Travels Through Time, Enters the Race | Putt-Putt Games for ScummVM (US) | Play, with speech. |
 
 ### What is not there (yet)
