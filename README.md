@@ -291,6 +291,7 @@ the licence of every other file, and `LICENSES/` has the texts.
 | The plugin loader (`port/tanmatsu_plugins.cpp`, `components/scummvm/plugin/`) | GPL-3.0-or-later |
 | `tools/pak.py`, `tools/xwb2tracks.py` | GPL-3.0-or-later |
 | Icons (`metadata/icon*.png`, drawn by `tools/mkicon.py`) | CC0-1.0 |
+| FreeType (Espressif's `espressif/freetype` component, linked into `zvision.plg` only) | FTL OR GPL-2.0-or-later; used here under the GPL |
 
 Beneath a Steel Sky, Monkey Island and the other games are not part of this
 project, and their data is not in it.
