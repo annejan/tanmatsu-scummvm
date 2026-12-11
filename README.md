@@ -116,7 +116,11 @@ of your own, `make install-plugins` puts them in `/scummvm/engines`. From
 a GitHub release, unpack `scummvm-<device>-engines.zip` in `/scummvm`.
 
 At start, ScummVM looks in `/scummvm` and in its folders, and adds every
-game it finds to its list. A game that is on the list already is skipped.
+game it finds to its list. A game that is on the list already, in the
+same folder or in a folder above or below it, is skipped. A second game
+with the same name in a folder of its own is added under a new name, for
+example `tentacle-1` for a ScummC game that ScummVM detects as Day of
+the Tentacle.
 That search takes a while with many games, so it runs only when the
 folders in `/scummvm` changed: put a game in a new folder, and the next
 start finds it. A game that is still missing can be added with Add Game...

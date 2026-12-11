@@ -4,7 +4,7 @@ DEVICE ?= tanmatsu
 # Application metadata (see metadata/metadata.json)
 APP_SLUG ?= com.annejan.scummvm
 APP_TITLE ?= ScummVM
-APP_REVISION ?= 7
+APP_REVISION ?= 8
 APP_DIR ?= /int/apps/$(APP_SLUG)
 SD_APP_DIR ?= /sd/apps/$(APP_SLUG)
 APP_EXECUTABLE ?= scummvm.bin
