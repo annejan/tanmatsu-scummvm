@@ -36,6 +36,7 @@ set(port_srcs
     port/profiler.c
     port/sdlog.c
     port/usb_mouse.c
+    port/tanmatsu_addgames.cpp
     port/tanmatsu_events.cpp
     port/tanmatsu_fs.cpp
     port/tanmatsu_graphics.cpp
@@ -217,6 +218,29 @@ foreach(obj ${objs})
 endforeach()
 list(LENGTH upstream_srcs n)
 message(STATUS "ScummVM: ${n} upstream sources for ${SCUMMVM_ENGINES}")
+
+# The search for games at start skips a game when a target with its usual
+# name exists, even for another folder. The build compiles a copy of
+# base/commandLine.cpp that asks port/tanmatsu_addgames.cpp instead: same
+# game id and same folder. The submodule itself stays unchanged.
+set(cmdline_src ${S}/base/commandLine.cpp)
+set(cmdline_copy ${CMAKE_CURRENT_BINARY_DIR}/patched/base/commandLine.cpp)
+file(READ ${cmdline_src} cmdline)
+set(cmdline_old "} else if (ConfMan.hasGameDomain(v.preferredTarget)) {")
+string(FIND "${cmdline}" "${cmdline_old}" at)
+if(at EQUAL -1)
+    message(FATAL_ERROR "ScummVM: base/commandLine.cpp has no '${cmdline_old}' any more: see port/tanmatsu_addgames.cpp")
+endif()
+string(REPLACE "${cmdline_old}" "} else if (tanmatsu_game_is_added(v)) {" cmdline "${cmdline}")
+string(REPLACE "#include \"base/commandLine.h\"\n"
+    "#include \"base/commandLine.h\"\n\nbool tanmatsu_game_is_added(const DetectedGame &game);\n" cmdline "${cmdline}")
+file(WRITE ${cmdline_copy}.new "${cmdline}")
+configure_file(${cmdline_copy}.new ${cmdline_copy} COPYONLY)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${cmdline_src})
+list(TRANSFORM upstream_srcs REPLACE "^${cmdline_src}$" "${cmdline_copy}")
+if(NOT cmdline_copy IN_LIST upstream_srcs)
+    message(FATAL_ERROR "ScummVM: base/commandLine.cpp is not in the build any more")
+endif()
 
 # The plugins and their sources. An object that the main program has
 # already (the SCUMM engine's file layer, which its detection uses too) is
