@@ -33,10 +33,10 @@
 
 #include "esp_app_desc.h"
 #include "esp_attr.h"
+#include "esp_cache.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "hal/cache_hal.h"
 #include "svm_plugin_head.h"
 
 static const char* TAG = "plugins";
@@ -48,7 +48,7 @@ static const char* TAG = "plugins";
 // The plugin area. In PSRAM, which the CPU can run code from. Its address
 // and size are read from the app's ELF when a plugin is linked.
 extern "C" {
-EXT_RAM_BSS_ATTR __attribute__((aligned(64))) uint8_t scummvm_plugin_area[SCUMMVM_PLUGIN_AREA_KB * 1024];
+EXT_RAM_BSS_ATTR __attribute__((aligned(128))) uint8_t scummvm_plugin_area[SCUMMVM_PLUGIN_AREA_KB * 1024];
 }
 
 // Where plugins are looked for, first match wins: next to an app that the
@@ -255,8 +255,20 @@ bool TanmatsuPlugin::loadPlugin() {
     memset(scummvm_plugin_area + job.file_size, 0, job.mem_size - job.file_size);
     // The code went in through the data cache: write it out to PSRAM, and
     // drop whatever the instruction cache still has of the last plugin.
-    cache_hal_writeback_addr((uint32_t)scummvm_plugin_area, job.mem_size);
-    cache_hal_invalidate_addr((uint32_t)scummvm_plugin_area, job.mem_size);
+    // Through esp_cache_msync(), which holds the lock of the one cache sync
+    // controller: the SD card driver on the other core uses it too. The
+    // size is rounded up to 128 bytes, which fits either L2 cache line.
+    size_t sync_size = (job.mem_size + 127) & ~(size_t)127;
+    __asm__ volatile("fence rw, rw" ::: "memory");
+    if (esp_cache_msync(scummvm_plugin_area, sync_size, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_TYPE_DATA) !=
+            ESP_OK ||
+        esp_cache_msync(scummvm_plugin_area, sync_size, ESP_CACHE_MSYNC_FLAG_DIR_M2C | ESP_CACHE_MSYNC_FLAG_TYPE_INST) !=
+            ESP_OK) {
+        ESP_LOGE(TAG, "%s: cache sync of the plugin area failed", path.c_str());
+        memset(scummvm_plugin_area, 0, sizeof(svm_plugin_head_t));
+        return false;
+    }
+    __asm__ volatile("fence.i" ::: "memory");
     _inArea  = true;
     s_loaded = this;
     ESP_LOGI(TAG, "%s: loaded, %u bytes (%u with .bss)", path.c_str(), (unsigned)job.file_size,
