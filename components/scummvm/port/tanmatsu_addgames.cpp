@@ -6,8 +6,10 @@
 // Better check"), even when that target is another folder. A second game
 // with the same name was never added: a homebrew game that ScummC names
 // Day of the Tentacle next to the real one, or a second version of a game.
-// The build has recAddGames call this instead (CMakeLists.txt): a game is
-// on the list when a target has the same game id and the same folder, a
+// The build has recAddGames call this as well (CMakeLists.txt). The name
+// check stays: variants of a game in one folder (languages) have different
+// names, and each is added. A game with a known name is on the list when a
+// target has the same game id and the same folder, a
 // folder above it or a folder below it. A game's own subfolders can look
 // like the game again (Zork Nemesis: DATA3/ZASSETS and ZNEMSCR), and the
 // search, unlike Mass Add in the launcher, has no list to untick them in.

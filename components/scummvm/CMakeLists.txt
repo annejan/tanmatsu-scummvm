@@ -231,7 +231,8 @@ string(FIND "${cmdline}" "${cmdline_old}" at)
 if(at EQUAL -1)
     message(FATAL_ERROR "ScummVM: base/commandLine.cpp has no '${cmdline_old}' any more: see port/tanmatsu_addgames.cpp")
 endif()
-string(REPLACE "${cmdline_old}" "} else if (tanmatsu_game_is_added(v)) {" cmdline "${cmdline}")
+string(REPLACE "${cmdline_old}"
+    "} else if (ConfMan.hasGameDomain(v.preferredTarget) && tanmatsu_game_is_added(v)) {" cmdline "${cmdline}")
 string(REPLACE "#include \"base/commandLine.h\"\n"
     "#include \"base/commandLine.h\"\n\nbool tanmatsu_game_is_added(const DetectedGame &game);\n" cmdline "${cmdline}")
 file(WRITE ${cmdline_copy}.new "${cmdline}")
