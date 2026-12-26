@@ -15,6 +15,7 @@ path = [
     "metadata/**",
     "components/scummvm/**",
     "partition_tables/**",
+    "tools/testruns/**",
     "sdkconfigs/**",
     "Makefile",
     "CMakeLists.txt",
