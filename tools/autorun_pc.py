@@ -37,6 +37,9 @@ def main():
     out = os.path.abspath(a.out)
     shutil.rmtree(out + "/home", ignore_errors=True)
     os.makedirs(out + "/home/saves")
+    # No question before a game that ScummVM calls unstable.
+    with open(out + "/home/scummvm.ini", "w") as f:
+        f.write("[scummvm]\nenable_unsupported_game_warning=false\n")
     gw, gh = map(int, a.size.split("x"))
 
     xvfb = subprocess.Popen(["Xvfb", a.display, "-screen", "0", f"{SCREEN_W}x{SCREEN_H}x24", "-nolisten", "tcp"],
@@ -57,6 +60,10 @@ def main():
             cmd.insert(1, f"--extrapath={os.path.abspath(a.data)}")
         if a.preload:
             env["LD_PRELOAD"] = os.path.abspath(a.preload)
+        # The pointer waits outside the window: ScummVM's SDL backend stops
+        # when it is inside before the game has set a cursor.
+        subprocess.run(["xdotool", "mousemove", str(SCREEN_W - 1), str(SCREEN_H - 1)],
+                       env=dict(os.environ, DISPLAY=a.display), check=False)
         log = open(out + "/log.txt", "w")
         game = subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT)
 
@@ -64,10 +71,15 @@ def main():
             subprocess.run(["xdotool", *args], env=dict(env, LD_PRELOAD=""), check=False)
 
         # The window takes the size of the game's picture, in the corner.
-        time.sleep(1.5)
+        time.sleep(4)
         found = subprocess.run(["xdotool", "search", "--name", "."], env=dict(env, LD_PRELOAD=""), text=True,
                                capture_output=True).stdout.split()
         for window in found:
+            size = subprocess.run(["xdotool", "getwindowgeometry", window], env=dict(env, LD_PRELOAD=""), text=True,
+                                  capture_output=True).stdout
+            if f"{gw}x{gh}" in size:
+                x("windowmove", window, "0", "0")
+                continue
             x("windowsize", window, str(gw), str(gh))
             x("windowmove", window, "0", "0")
 

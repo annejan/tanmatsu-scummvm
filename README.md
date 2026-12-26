@@ -8,7 +8,7 @@ keyboard, pointer, USB mouse and files.
 
 The engines are plugins: files next to the app on the SD card, which
 the app loads when a game starts (see [Engines as plugins](#engines-as-plugins)).
-There are twenty:
+There are twenty-two:
 
 | Plugin | Games |
 |---|---|
@@ -31,12 +31,21 @@ There are twenty:
 | `griffon.plg` | The Griffon Legend (without sound: it is Ogg Vorbis). |
 | `made.plg` | Return to Zork, Rodney's Funscreen, The Manhole. |
 | `zvision.plg` | Zork Nemesis and Zork: Grand Inquisitor. |
+| `kyra.plg` | Eye of the Beholder 1 and 2, The Legend of Kyrandia 1 to 3, Lands of Lore. |
+| `ultima.plg` | Ultima IV, VI and VIII, The Savage Empire, Martian Dreams. Also Crusader: No Remorse and No Regret. |
 
 Some engines need a data file of ScummVM's next to the game:
 `queen.tbl`, `lure.dat`, `drascula.dat`, `teenagent.dat`, `hugo.dat`,
 `got.aud` and `got.gfx`, from `dists/engine-data` in ScummVM. Zork
 Nemesis and Grand Inquisitor need ScummVM's `fonts.dat` (also from
-`dists/engine-data`) in `/scummvm/data`.
+`dists/engine-data`) in `/scummvm/data`. So do these games, from the same
+folder of ScummVM:
+
+| Games | File in `/scummvm/data` | Size |
+|---|---|---|
+| Eye of the Beholder, Kyrandia, Lands of Lore | `kyra.dat` | 2.0 MB |
+| Ultima IV and VI, The Savage Empire, Martian Dreams | `ultima.dat` | 16 MB |
+| Ultima VIII, Crusader | `ultima8.dat` | 0.2 MB |
 
 Tested on the badge:
 
@@ -88,9 +97,9 @@ Tested on the badge:
 - **The freeware SLUDGE games, Broken Sword 2.5 and the Wintermute
   games**: they need PNG, JPEG, Lua or video libraries that the build
   leaves out.
-- **Other ScummVM engines**: not built yet, for example `kyra`
-  (Kyrandia), `sword1` and `sword2` (Broken Sword), `gob` (Gobliiins)
-  and `saga` (Inherit the Earth). Each one is a plugin of
+- **Other ScummVM engines**: not built yet, for example
+  `sword1` and `sword2` (Broken Sword), `gob` (Gobliiins), `saga` (I Have
+  No Mouth, and I Must Scream) and `twine` (Little Big Adventure). Each one is a plugin of
   its own, but its detection goes into the app, which has 5 of its 50
   pages free.
 - **Left out of ScummVM itself**, for room and speed: the anti-aliased
@@ -222,6 +231,15 @@ Controls
 
 A USB mouse works too.
 
+Some games walk with the arrow keys: Eye of the Beholder, Ultima IV and VI,
+The Savage Empire and Martian Dreams. In those the arrows are arrow keys,
+and Alt with an arrow moves the pointer. In every other game Alt with an
+arrow is the arrow key.
+
+Eye of the Beholder turns with Home and Page Up on a PC. On the badge the
+red cross (F1) turns left and the orange triangle (F2) turns right; the
+left and right arrows step sideways.
+
 Build and install
 -----------------
 
@@ -247,6 +265,16 @@ Without `RELEASE=1`, the build has a log on the SD card and a crash
 report. To choose the engines yourself: `SCUMMVM_ENGINES="sky;scumm;scumm-7-8"`.
 With `-DSCUMMVM_PLUGINS=OFF` (in `IDF_PARAMS`) the engines are built into
 the app, as in version 0.1.0.
+
+### A test build
+
+`make build TEST=1` makes a debug build that can stand next to an installed
+ScummVM: its slug is `com.annejan.scummvm-test`, and it reads and writes only
+`/scummvm-test` on the card. When that folder has an `autorun.txt`, the app
+starts the game that the file names, presses the keys in it and saves
+pictures (`components/scummvm/port/autorun.h` has the format).
+`tools/shot2png.py` makes PNG files of the pictures, and
+`tools/autorun_pc.py` plays the same file with a ScummVM on a PC.
 
 ### The size limit
 
@@ -295,7 +323,7 @@ the licence of every other file, and `LICENSES/` has the texts.
 | The plugin loader (`port/tanmatsu_plugins.cpp`, `components/scummvm/plugin/`) | GPL-3.0-or-later |
 | `tools/pak.py`, `tools/xwb2tracks.py` | GPL-3.0-or-later |
 | Icons (`metadata/icon*.png`, drawn by `tools/mkicon.py`) | CC0-1.0 |
-| FreeType (Espressif's `espressif/freetype` component, linked into `zvision.plg` only) | FTL OR GPL-2.0-or-later; used here under the GPL |
+| FreeType (Espressif's `espressif/freetype` component, linked into `zvision.plg` and `ultima.plg` only) | FTL OR GPL-2.0-or-later; used here under the GPL |
 
 Beneath a Steel Sky, Monkey Island and the other games are not part of this
 project, and their data is not in it.

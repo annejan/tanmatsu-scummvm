@@ -207,6 +207,10 @@ void OSystem_Tanmatsu::logMessage(LogMessageType::Type type, const char* message
 void OSystem_Tanmatsu::addSysArchivesToSearchSet(Common::SearchSet& s, int priority) {
     // Engine data files and themes, should a game or the player want them.
     s.add("tanmatsu-data", new Common::FSDirectory(Common::Path(SCUMMVM_DIR "/data"), 4), priority);
+#ifdef SCUMMVM_TEST
+    // The installed ScummVM's engine data, only read.
+    s.add("installed-data", new Common::FSDirectory(Common::Path(SCUMMVM_SD_MOUNT "/scummvm/data"), 4), priority);
+#endif
 }
 
 // ---- Start ----

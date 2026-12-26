@@ -19,6 +19,7 @@
 #include "bsp/power.h"
 #include "bsp/storage.h"
 #include "crashlog.h"
+#include "esp_app_desc.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -128,8 +129,9 @@ static esp_err_t mount_sd_card(void) {
 
 #define GAME_FOLDERS_STAMP SCUMMVM_DIR "/.folders"
 
-// A fingerprint of the folder names in /scummvm, compared with the one of
-// the last search. It is saved only once that search has ended (ScummVM
+// A fingerprint of the folder names in /scummvm and of this build of the
+// app (a new one can have engines for folders that were there before),
+// compared with the one of the last search. It is saved only once that search has ended (ScummVM
 // then saves scummvm.ini, see folders_searched()): a search that crashed or
 // was cut short by a restart runs again at the next start.
 static uint32_t folders_hash;
@@ -166,6 +168,10 @@ static bool game_folders_changed(void) {
     }
     closedir(dir);
     hash = (hash ^ sum) * 16777619u ^ (uint32_t)count;
+    const esp_app_desc_t* app = esp_app_get_description();
+    for (size_t i = 0; i < sizeof(app->app_elf_sha256); i++) {
+        hash = (hash ^ app->app_elf_sha256[i]) * 16777619u;
+    }
 
     struct stat st;
     bool        have_config = stat(SCUMMVM_DIR "/scummvm.ini", &st) == 0;
@@ -181,7 +187,7 @@ static bool game_folders_changed(void) {
         return false;
     }
     folders_hash = hash;
-    ESP_LOGI(TAG, "%d game folders, changed since the last search", count);
+    ESP_LOGI(TAG, "%d game folders, or this build of the app, are new since the last search", count);
     return true;
 }
 
@@ -281,7 +287,9 @@ void app_main(void) {
     if (test_game != NULL) {
         static char        path[96];
         static const char* argv_test[] = {"scummvm", path, "--auto-detect", NULL};
-        snprintf(path, sizeof(path), "--path=" SCUMMVM_DIR "/%s", test_game);
+        // A full path is on the card, such as a game of the installed ScummVM.
+        snprintf(path, sizeof(path), "--path=%s/%s", test_game[0] == '/' ? SCUMMVM_SD_MOUNT : SCUMMVM_DIR,
+                 test_game[0] == '/' ? test_game + 1 : test_game);
         scummvm_tanmatsu_start(3, argv_test, fatal_message);
         return;
     }

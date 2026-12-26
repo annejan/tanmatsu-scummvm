@@ -62,7 +62,7 @@ endif()
 # has Beneath a Steel Sky only unless asked for more.
 option(SCUMMVM_PLUGINS "Build the engines as plugins for the SD card" ON)
 if(SCUMMVM_PLUGINS)
-    set(engines_default "sky;scumm;scumm-7-8;he;agi;sci;agos;cge;cge2;draci;drascula;dreamweb;got;griffon;hugo;lure;made;parallaction;queen;teenagent;tinsel;zvision;kyra;lol;eob;ultima;ultima4;ultima6;ultima8")
+    set(engines_default "sky;scumm;scumm-7-8;he;agi;sci;agos;cge;cge2;draci;drascula;dreamweb;got;griffon;hugo;lure;made;parallaction;queen;teenagent;tinsel;zvision;kyra;lol;eob;ultima;ultima4;ultima6;ultima8;awe")
 elseif(SCUMMVM_RELEASE)
     set(engines_default "sky;scumm")
 else()
@@ -263,6 +263,33 @@ if(NOT cmdline_copy IN_LIST upstream_srcs)
     message(FATAL_ERROR "ScummVM: base/commandLine.cpp is not in the build any more")
 endif()
 
+# Small changes to engine sources, in copies: the submodule stays unchanged.
+# A change whose text is gone upstream stops the build.
+set(plugin_patched "")
+macro(patch_plugin_source rel old new)
+    set(copy ${CMAKE_CURRENT_BINARY_DIR}/patched/${rel})
+    file(READ ${S}/${rel} text)
+    string(FIND "${text}" "${old}" at)
+    if(at EQUAL -1)
+        message(FATAL_ERROR "ScummVM: ${rel} has no '${old}' any more: see components/scummvm/CMakeLists.txt")
+    endif()
+    string(REPLACE "${old}" "${new}" text "${text}")
+    file(WRITE ${copy}.new "${text}")
+    configure_file(${copy}.new ${copy} COPYONLY)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${S}/${rel})
+    list(APPEND plugin_patched ${rel})
+endmacro()
+# Upstream never finds the keys of The Savage Empire: its game id is
+# "thesavageempire", and the engine asks for "savageempire". Without them no
+# key does anything in that game (2026.4.0, and master of 2026-12-22).
+patch_plugin_source(engines/ultima/metaengine.cpp "gameId == \"savageempire" "gameId == \"thesavageempire")
+patch_plugin_source(engines/ultima/nuvie/metaengine.cpp "gameId == \"savageempire" "gameId == \"thesavageempire")
+# The Savage Empire and Martian Dreams only come as "Enhanced": 640x400, with
+# the 320x200 intro and conversations small in the middle. On the badge's
+# panel they start in their original 320x200, as Ultima VI's plain version
+# does. "video/screen_width" and the like in scummvm.ini still change it.
+patch_plugin_source(engines/ultima/nuvie/conf/configuration.cpp "if (isEnhanced)" "if (isEnhanced && gameId == GAME_ULTIMA6)")
+
 # The plugins and their sources. An object that the main program has
 # already (the SCUMM engine's file layer, which its detection uses too) is
 # left out of the plugin: the plugin uses the main program's.
@@ -285,7 +312,9 @@ if(SCUMMVM_PLUGINS)
                 continue()
             endif()
             string(REGEX REPLACE "\\.o$" "" base ${obj})
-            if(EXISTS ${S}/${base}.cpp)
+            if("${base}.cpp" IN_LIST plugin_patched)
+                list(APPEND srcs ${CMAKE_CURRENT_BINARY_DIR}/patched/${base}.cpp)
+            elseif(EXISTS ${S}/${base}.cpp)
                 list(APPEND srcs ${S}/${base}.cpp)
             elseif(EXISTS ${S}/${base}.c)
                 list(APPEND srcs ${S}/${base}.c)

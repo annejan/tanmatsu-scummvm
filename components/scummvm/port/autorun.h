@@ -5,6 +5,7 @@
 // The file autorun.txt in the test folder names a game and what to press:
 //
 //   game eob1            the folder in /scummvm-test: ScummVM starts it
+//                        (or /scummvm/eob1: from the root of the card)
 //   3000 key RETURN      3000 ms after the line before: press and release
 //   500 key a            a character
 //   200 down UP          press and hold, until "up UP"

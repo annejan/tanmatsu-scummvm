@@ -112,7 +112,7 @@ static const ScancodeKey kScancodeKeys[] = {
 
 // Games that walk or steer with the arrow keys, by ScummVM's game id: the
 // start of it, so that "ultima4" is "ultima4_enh" too.
-static const char* const kArrowKeyGames[] = {"eob", "ultima4", "ultima6", "savageempire", "martiandreams"};
+static const char* const kArrowKeyGames[] = {"eob", "ultima4", "ultima6", "thesavageempire", "martiandreams", "anotherworld"};
 
 // Only while the game itself is on the screen: in ScummVM's launcher and
 // menus the arrows always move the pointer.
