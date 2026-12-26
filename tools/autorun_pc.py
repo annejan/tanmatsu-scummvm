@@ -19,7 +19,7 @@ import time
 
 KEYS = {"UP": "Up", "DOWN": "Down", "LEFT": "Left", "RIGHT": "Right", "HOME": "Home", "PAGEUP": "Prior",
         "RETURN": "Return", "ESC": "Escape", "SPACE": "space", "TAB": "Tab", "F1": "F1", "F2": "F2"}
-SCREEN_W, SCREEN_H = 640, 480
+SCREEN_W, SCREEN_H = 1024, 768
 
 
 def main():
@@ -31,7 +31,7 @@ def main():
     p.add_argument("--data")
     p.add_argument("--preload")
     p.add_argument("--display", default=":87")
-    p.add_argument("--size", default="320x200", help="the game's picture, for move")
+    p.add_argument("--size", default="320x200", help="the game's picture")
     p.add_argument("--opt", action="append", default=[], help="an extra option for scummvm")
     a = p.parse_args()
     out = os.path.abspath(a.out)
@@ -43,12 +43,16 @@ def main():
                             stderr=subprocess.DEVNULL)
     game = None
     try:
-        time.sleep(1)
+        for _ in range(50):
+            time.sleep(0.2)
+            if subprocess.run(["xdotool", "getdisplaygeometry"], env=dict(os.environ, DISPLAY=a.display),
+                              capture_output=True).returncode == 0:
+                break
         env = dict(os.environ, DISPLAY=a.display, SDL_VIDEODRIVER="x11", SDL_AUDIODRIVER="dummy", HOME=out + "/home",
                    XDG_CONFIG_HOME=out + "/home", XDG_DATA_HOME=out + "/home")
         env.pop("WAYLAND_DISPLAY", None)
         cmd = [os.path.abspath(a.scummvm), f"--config={out}/home/scummvm.ini", f"--savepath={out}/home/saves",
-               f"--path={os.path.abspath(a.game_dir)}", "--auto-detect", "--gfx-mode=surfacesdl", "--fullscreen", *a.opt]
+               f"--path={os.path.abspath(a.game_dir)}", "--auto-detect", "--gfx-mode=surfacesdl", "--no-fullscreen", "--stretch-mode=stretch", *a.opt]
         if a.data:
             cmd.insert(1, f"--extrapath={os.path.abspath(a.data)}")
         if a.preload:
@@ -58,6 +62,14 @@ def main():
 
         def x(*args):
             subprocess.run(["xdotool", *args], env=dict(env, LD_PRELOAD=""), check=False)
+
+        # The window takes the size of the game's picture, in the corner.
+        time.sleep(1.5)
+        found = subprocess.run(["xdotool", "search", "--name", "."], env=dict(env, LD_PRELOAD=""), text=True,
+                               capture_output=True).stdout.split()
+        for window in found:
+            x("windowsize", window, str(gw), str(gh))
+            x("windowmove", window, "0", "0")
 
         for line in open(a.script):
             f = line.split(None, 2)
@@ -73,11 +85,11 @@ def main():
                 x({"key": "key", "down": "keydown", "up": "keyup"}[what], name)
             elif what == "move":
                 mx, my = map(int, arg.split())
-                x("mousemove", str(mx * SCREEN_W // gw), str(my * SCREEN_H // gh))
+                x("mousemove", str(mx), str(my))
             elif what in ("click", "rclick"):
                 x("click", "1" if what == "click" else "3")
             elif what == "shot":
-                subprocess.run(["import", "-window", "root", f"{out}/{arg}.png"], env=dict(env, LD_PRELOAD=""))
+                subprocess.run(["import", "-window", "root", "-crop", f"{gw}x{gh}+0+0", "+repage", f"{out}/{arg}.png"], env=dict(env, LD_PRELOAD=""))
             elif what == "quit":
                 break
         return 0

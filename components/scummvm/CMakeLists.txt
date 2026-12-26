@@ -62,7 +62,7 @@ endif()
 # has Beneath a Steel Sky only unless asked for more.
 option(SCUMMVM_PLUGINS "Build the engines as plugins for the SD card" ON)
 if(SCUMMVM_PLUGINS)
-    set(engines_default "sky;scumm;scumm-7-8;he;agi;sci;agos;cge;cge2;draci;drascula;dreamweb;got;griffon;hugo;lure;made;parallaction;queen;teenagent;tinsel;zvision")
+    set(engines_default "sky;scumm;scumm-7-8;he;agi;sci;agos;cge;cge2;draci;drascula;dreamweb;got;griffon;hugo;lure;made;parallaction;queen;teenagent;tinsel;zvision;kyra;lol;eob;ultima;ultima4;ultima6;ultima8")
 elseif(SCUMMVM_RELEASE)
     set(engines_default "sky;scumm")
 else()
@@ -106,11 +106,12 @@ if(NOT SCUMMVM_HIGHRES)
     list(APPEND configure_flags --disable-highres --disable-bink)
 endif()
 # FreeType, from the espressif/freetype component: Z-Vision (Zork Nemesis,
-# Zork Grand Inquisitor) needs it for its text. configure only has to find a
-# freetype-config; the component gives the headers and the library. FreeType
-# and ScummVM's TrueType code go in the plugins that use them, not in the app:
-# the app has no room for them (see below, freetype_plugins).
-set(freetype_plugins zvision glk)
+# Zork Grand Inquisitor) needs it for its text, and Ultima VIII's engine for
+# its message boxes (without it their font is NULL). configure only has to
+# find a freetype-config; the component gives the headers and the library.
+# FreeType and ScummVM's TrueType code go in the plugins that use them, not
+# in the app: the app has no room for them (see below, freetype_plugins).
+set(freetype_plugins zvision glk ultima)
 set(scummvm_freetype OFF)
 foreach(name ${freetype_plugins})
     if(name IN_LIST SCUMMVM_ENGINES)
