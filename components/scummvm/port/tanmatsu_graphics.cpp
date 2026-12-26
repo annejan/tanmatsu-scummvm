@@ -13,6 +13,7 @@
 
 #define FORBIDDEN_SYMBOL_ALLOW_ALL
 
+#include "esp_timer.h"
 #include "tanmatsu_backend.h"
 
 #include <stdio.h>
@@ -390,6 +391,7 @@ void TanmatsuGraphicsManager::drawCursor(uint16_t* out, int width, int height) {
 
 // Pictures handed to the panel, for the heartbeat line in the log.
 static volatile uint32_t s_framesShown = 0;
+static uint32_t          s_firstPictureMs = 0;
 
 void TanmatsuGraphicsManager::setPresentSize(int width, int height) {
     if (width == _outWidth && height == _outHeight) {
@@ -491,7 +493,18 @@ void TanmatsuGraphicsManager::updateScreen() {
     // other buffer is free to draw into next time.
     display_present_async(out);
     _outIndex ^= 1;
+    if (s_framesShown == 0) {
+        s_firstPictureMs = (uint32_t)(esp_timer_get_time() / 1000);
+    }
     s_framesShown = s_framesShown + 1;
+}
+
+uint32_t tanmatsu_frames_total(void) {
+    return s_framesShown;
+}
+
+uint32_t tanmatsu_first_picture_ms(void) {
+    return s_firstPictureMs;
 }
 
 uint32_t tanmatsu_frames_shown(void) {

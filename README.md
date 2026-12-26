@@ -8,13 +8,13 @@ keyboard, pointer, USB mouse and files.
 
 The engines are plugins: files next to the app on the SD card, which
 the app loads when a game starts (see [Engines as plugins](#engines-as-plugins)).
-There are twenty-two:
+There are twenty-three:
 
 | Plugin | Games |
 |---|---|
 | `scumm.plg` | The SCUMM games up to version 8: Monkey Island 1 to 3, Indiana Jones 3 and 4, Loom, Maniac Mansion, Zak McKracken, Day of the Tentacle, Sam & Max, Full Throttle, The Dig. Also the Humongous games (SCUMM HE): Putt-Putt, Freddi Fish, Pajama Sam, Spy Fox. |
 | `agi.plg` | Early Sierra games with a text parser: King's Quest 1 to 3, Space Quest 1 and 2, Police Quest 1, Leisure Suit Larry 1. |
-| `sci.plg` | Sierra SCI 0 to 1.1: King's Quest 4 to 6, Space Quest 3 to 5, Police Quest 2 and 3, the remakes. Not SCI32. |
+| `sci.plg` | Sierra SCI 0 to 1.1: King's Quest 4 to 6, Space Quest 3 to 5, Police Quest 2 and 3, Quest for Glory 1 to 3, the remakes. Also SCI32, the later games: Quest for Glory 4, King's Quest 7, Space Quest 6, Gabriel Knight, Police Quest 4. |
 | `agos.plg` | Simon the Sorcerer 1 and 2, Elvira, Waxworks. |
 | `sky.plg` | Beneath a Steel Sky. |
 | `queen.plg` | Flight of the Amazon Queen. |
@@ -33,6 +33,7 @@ There are twenty-two:
 | `zvision.plg` | Zork Nemesis and Zork: Grand Inquisitor. |
 | `kyra.plg` | Eye of the Beholder 1 and 2, The Legend of Kyrandia 1 to 3, Lands of Lore. |
 | `ultima.plg` | Ultima IV, VI and VIII, The Savage Empire, Martian Dreams. Also Crusader: No Remorse and No Regret. |
+| `awe.plg` | Another World (Out of This World), the DOS and Amiga versions. Not the 15th and 20th Anniversary Editions: ScummVM draws those with OpenGL only. |
 
 Some engines need a data file of ScummVM's next to the game:
 `queen.tbl`, `lure.dat`, `drascula.dat`, `teenagent.dat`, `hugo.dat`,
@@ -90,18 +91,15 @@ Tested on the badge:
   of Flight of the Amazon Queen (`queen.1c`). Use the original files.
   The libraries would cost the app about 200 KB.
 - **MT-32 music**: AdLib and the other emulated synths only.
-- **The SCI32 games** (King's Quest 7, Space Quest 6, Police Quest 4,
-  Gabriel Knight and later), Mystery House (`adl`) and the WAGE games:
-  not built yet. They need ScummVM's high resolution support, which the
-  build has since 0.6.0.
+- **Mystery House** (`adl`) and the WAGE games: not built yet.
 - **The freeware SLUDGE games, Broken Sword 2.5 and the Wintermute
   games**: they need PNG, JPEG, Lua or video libraries that the build
   leaves out.
 - **Other ScummVM engines**: not built yet, for example
   `sword1` and `sword2` (Broken Sword), `gob` (Gobliiins), `saga` (I Have
-  No Mouth, and I Must Scream) and `twine` (Little Big Adventure). Each one is a plugin of
-  its own, but its detection goes into the app, which has 5 of its 50
-  pages free.
+  No Mouth, and I Must Scream) and `twine` (Little Big Adventure). Each
+  one is a plugin of its own, but its detection goes into the app, which
+  has 1 of its 50 pages free.
 - **Left out of ScummVM itself**, for room and speed: the anti-aliased
   GUI themes, the help text, two of the three OPL emulators (only
   DOSBox's), the scalers and OpenGL.
@@ -271,8 +269,10 @@ the app, as in version 0.1.0.
 `make build TEST=1` makes a debug build that can stand next to an installed
 ScummVM: its slug is `com.annejan.scummvm-test`, and it reads and writes only
 `/scummvm-test` on the card. When that folder has an `autorun.txt`, the app
-starts the game that the file names, presses the keys in it and saves
-pictures (`components/scummvm/port/autorun.h` has the format).
+starts each game that the file names, presses the keys in it, saves
+pictures and writes the lowest free memory to `results.txt`
+(`components/scummvm/port/autorun.h` has the format). `tools/test_badge.sh`
+uploads the app and its plugins, and fetches the results.
 `tools/shot2png.py` makes PNG files of the pictures, and
 `tools/autorun_pc.py` plays the same file with a ScummVM on a PC.
 
@@ -289,7 +289,7 @@ of the three OPL emulators, the scalers and the video codecs.
 ### Engines as plugins
 
 Now the app holds only ScummVM's core, the detection of every engine and
-the backend: 2848 KB in a release build. Each engine is a file
+the backend: 3121 KB in a release build. Each engine is a file
 `<engine>.plg`. When a game starts, the app reads its engine into a fixed
 4 MB area of PSRAM, at `0x48000000`, and runs it from there. ScummVM
 keeps one engine in memory at a time, so one area is enough.
@@ -324,6 +324,7 @@ the licence of every other file, and `LICENSES/` has the texts.
 | `tools/pak.py`, `tools/xwb2tracks.py` | GPL-3.0-or-later |
 | Icons (`metadata/icon*.png`, drawn by `tools/mkicon.py`) | CC0-1.0 |
 | FreeType (Espressif's `espressif/freetype` component, linked into `zvision.plg` and `ultima.plg` only) | FTL OR GPL-2.0-or-later; used here under the GPL |
+| Lua 5.1 (in ScummVM's tree, `common/lua`; in `ultima.plg` only) | MIT |
 
 Beneath a Steel Sky, Monkey Island and the other games are not part of this
 project, and their data is not in it.

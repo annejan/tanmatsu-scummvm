@@ -26,11 +26,44 @@ struct Step {
     char     arg[24];
 };
 
+#define NEXT_FILE    SCUMMVM_DIR "/autorun.next"
+#define RESULTS_FILE SCUMMVM_DIR "/results.txt"
+
+static int   s_index = 0, s_games = 0;
+static bool  s_over = false;
 static char  s_game[64];
 static Step* s_steps = nullptr;
 static int   s_count = 0, s_next = 0;
 static int64_t s_due_us  = 0;
 static bool    s_started = false;
+
+static void save_state(const char* state) {
+    FILE* next = fopen(NEXT_FILE, "w");
+    if (next != nullptr) {
+        fprintf(next, "%d %s\n", s_index + 1, state);
+        fclose(next);
+    }
+}
+
+// The line of this game in results.txt.
+static void save_result() {
+    const unsigned first = tanmatsu_first_picture_ms();
+    const unsigned total = tanmatsu_frames_total();
+    const unsigned now   = (unsigned)(esp_timer_get_time() / 1000);
+    FILE*          f     = fopen(RESULTS_FILE, "a");
+    if (f != nullptr) {
+        fprintf(f, "game %d: %s, first picture %u ms, %u pictures in %u s, psram lowest %u, internal lowest %u\n",
+                s_index, s_game, first, total, (now - first) / 1000,
+                (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM),
+                (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
+        fclose(f);
+    }
+    if (autorun_more()) {
+        save_state("done");
+    } else {
+        remove(NEXT_FILE);
+    }
+}
 
 static void load() {
     static bool loaded = false;
@@ -42,13 +75,38 @@ static void load() {
     if (f == nullptr) {
         return;
     }
+    // Which game: "<n> running" or "<n> done", with n the next one. It is
+    // moved on before the game starts, so that a crash does not repeat.
+    char  state[16] = "done";
+    FILE* next      = fopen(NEXT_FILE, "r");
+    if (next != nullptr) {
+        if (fscanf(next, "%d %15s", &s_index, state) != 2 || s_index < 0) {
+            s_index = 0;
+        }
+        fclose(next);
+    }
+    if (!strcmp(state, "running")) {
+        FILE* results = fopen(RESULTS_FILE, "a");
+        if (results != nullptr) {
+            fprintf(results, "game %d: NO RESULT, it crashed, hung or stopped: see log-%d.txt and log-%d.txt\n",
+                    s_index - 1, s_index - 1, s_index);
+            fclose(results);
+        }
+    }
+
     const int max = 400;
     s_steps       = (Step*)heap_caps_calloc(max, sizeof(Step), MALLOC_CAP_SPIRAM);
     char line[96];
     while (s_steps != nullptr && s_count < max && fgets(line, sizeof(line), f) != nullptr) {
         Step          s  = {};
         unsigned long ms = 0;
-        if (sscanf(line, "game %63s", s_game) == 1 || line[0] == '#') {
+        if (!strncmp(line, "game ", 5)) {
+            if (s_games++ == s_index) {
+                sscanf(line, "game %63s", s_game);
+            }
+            continue;
+        }
+        if (line[0] == '#' || s_games - 1 != s_index) {
             continue;
         }
         if (sscanf(line, "%lu %7s %23[^\r\n]", &ms, s.cmd, s.arg) >= 2) {
@@ -57,7 +115,28 @@ static void load() {
         }
     }
     fclose(f);
-    ESP_LOGI(TAG, "game %s, %d steps", s_game, s_count);
+    if (s_index >= s_games) {
+        s_over = s_games > 0;
+        remove(NEXT_FILE);
+        return;
+    }
+    save_state("running");
+    ESP_LOGI(TAG, "game %d of %d: %s, %d steps", s_index + 1, s_games, s_game, s_count);
+}
+
+int autorun_index(void) {
+    load();
+    return s_index;
+}
+
+bool autorun_over(void) {
+    load();
+    return s_over;
+}
+
+bool autorun_more(void) {
+    load();
+    return s_game[0] && s_index + 1 < s_games;
 }
 
 const char* autorun_game(void) {
@@ -147,6 +226,7 @@ bool autorun_poll(TanmatsuGraphicsManager* gfx, Common::Queue<Common::Event>& qu
         ESP_LOGI(TAG, "done: psram lowest %u free, internal lowest %u free",
                  (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM),
                  (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
+        save_result();
         return true;
     }
     return false;

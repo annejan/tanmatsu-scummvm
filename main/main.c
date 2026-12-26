@@ -237,13 +237,27 @@ void app_main(void) {
     mkdir(SCUMMVM_DIR, 0777);
 #ifndef SCUMMVM_RELEASE
     // The P4 has no serial console on the Tanmatsu: keep the log on the card.
-    sdlog_start(SCUMMVM_DIR "/log.txt", SCUMMVM_DIR "/log.old.txt");
+    const char* log_path    = SCUMMVM_DIR "/log.txt";
+    const char* stdout_path = SCUMMVM_DIR "/stdout.txt";
+    bool        report_only = crashed;
+#ifdef SCUMMVM_TEST
+    // A scripted run has a log for each game, and goes on after a crash.
+    static char test_log[48], test_stdout[48];
+    if (autorun_game() != NULL || autorun_over()) {
+        snprintf(test_log, sizeof(test_log), SCUMMVM_DIR "/log-%d.txt", autorun_index());
+        snprintf(test_stdout, sizeof(test_stdout), SCUMMVM_DIR "/stdout-%d.txt", autorun_index());
+        log_path    = test_log;
+        stdout_path = test_stdout;
+        report_only = autorun_over();
+    }
+#endif
+    sdlog_start(log_path, SCUMMVM_DIR "/log.old.txt");
     // ScummVM's own messages, on stdout and stderr. With picolibc, stderr
     // is a plain global pointer that shares one static stream with stdout,
     // and freopen() on that does not take: point them at a new stream
     // instead. sdlog keeps the console it saw at the start. A run that only
     // reports a crash keeps the crashed run's file.
-    FILE* engine_log = crashed ? NULL : fopen(SCUMMVM_DIR "/stdout.txt", "w");
+    FILE* engine_log = report_only ? NULL : fopen(stdout_path, "w");
     if (engine_log != NULL) {
         setvbuf(engine_log, NULL, _IOLBF, 512);
         stderr = engine_log;
@@ -255,7 +269,7 @@ void app_main(void) {
     crashlog_report();
     crashlog_report_stall();
     sdlog_flush();
-    if (crashed) {
+    if (report_only) {
         // This run only reports the crash of the previous one (crashlog.c).
         sdlog_stop();
         bsp_device_restart_to_launcher();

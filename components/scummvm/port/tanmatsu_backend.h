@@ -49,6 +49,11 @@ public:
 /// into its launcher.
 void tanmatsu_back_to_launcher();
 
+/// How many pictures went to the panel, and when the first one did (ms since
+/// the app's start; 0 for none).
+uint32_t tanmatsu_frames_total(void);
+uint32_t tanmatsu_first_picture_ms(void);
+
 /// How many pictures went to the panel since the last time this was asked.
 uint32_t tanmatsu_frames_shown(void);
 

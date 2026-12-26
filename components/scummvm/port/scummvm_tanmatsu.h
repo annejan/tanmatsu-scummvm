@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include <stdbool.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -39,8 +41,15 @@ typedef void (*scummvm_config_saved_fn)(void);
 void scummvm_tanmatsu_on_config_saved(scummvm_config_saved_fn fn);
 
 #ifdef SCUMMVM_TEST
-/// The game folder of a test run (port/autorun.h), or NULL.
+/// The game folder of a test run (port/autorun.h), or NULL. The first call
+/// reads the file and moves on to its next game.
 const char* autorun_game(void);
+/// Which game of the file this is, from 0.
+int autorun_index(void);
+/// The file has had all its games (the last one crashed): only report that.
+bool autorun_over(void);
+/// The app should start again for the next game, not go to the launcher.
+bool autorun_more(void);
 #endif
 
 #ifdef __cplusplus

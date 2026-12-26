@@ -30,6 +30,7 @@
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -115,6 +116,11 @@ void OSystem_Tanmatsu::initBackend() {
     ConfMan.registerDefault("themepath", Common::Path(SCUMMVM_DIR "/data"));
     ConfMan.registerDefault("extrapath", Common::Path(SCUMMVM_DIR "/data"));
     ConfMan.registerDefault("browser_lastpath", Common::Path(SCUMMVM_DIR));
+#ifdef SCUMMVM_TEST
+    // A scripted run cannot answer "The game you are about to start is not
+    // yet fully supported".
+    ConfMan.setBool("enable_unsupported_game_warning", false, Common::ConfigManager::kTransientDomain);
+#endif
 
     // Core 0: the timers are short, and core 1 has the audio and the
     // present tasks.
@@ -157,6 +163,12 @@ void tanmatsu_back_to_launcher() {
 #ifndef SCUMMVM_RELEASE
     sdlog_stop();
 #endif
+#ifdef SCUMMVM_TEST
+    if (autorun_more()) {
+        // A plain restart starts this app again, with the next game.
+        esp_restart();
+    }
+#endif
     bsp_device_restart_to_launcher();
 }
 
@@ -185,6 +197,11 @@ void OSystem_Tanmatsu::fatalError() {
     // be mixed while the message waits for a key.
     audio_stop();
     crashlog_pause(true);
+#ifdef SCUMMVM_TEST
+    if (autorun_game() != nullptr) {
+        tanmatsu_back_to_launcher();  // nobody is there to press a key
+    }
+#endif
     if (s_fatal != nullptr) {
         s_fatal("ScummVM stopped with an error.\n\nThe log is in " SCUMMVM_FOLDER " on the SD card.");
     }
