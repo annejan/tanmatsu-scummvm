@@ -45,6 +45,13 @@ public:
     void mix(byte* buffer, uint bytes);
 };
 
+/// Leaves ScummVM: stops the picture and the sound, then the badge restarts
+/// into its launcher.
+void tanmatsu_back_to_launcher();
+
+/// How many pictures went to the panel since the last time this was asked.
+uint32_t tanmatsu_frames_shown(void);
+
 /// The longest mixer call since the last time this was asked, in µs.
 int32_t tanmatsu_mixer_worst_us(void);
 
@@ -105,6 +112,12 @@ public:
                         const Graphics::PixelFormat* format, const byte* mask, frac_t scaleX,
                         frac_t scaleY) override;
     void setCursorPalette(const byte* colors, uint start, uint num) override;
+
+#ifdef SCUMMVM_TEST
+    /// Writes the last picture that was shown to a file: width and height
+    /// as 16-bit words, then the RGB565 pixels.
+    void saveShown(const char* path);
+#endif
 
     /// Where warpMouse() reports the new pointer position.
     void setEvents(TanmatsuEvents* events) { _events = events; }
@@ -171,6 +184,7 @@ private:
     void pumpKeyboard();
     void pumpPointerKeys();
     void pumpMouse();
+    void sendArrowKeys(const bool held[4]);
     void queueKey(Common::EventType type, Common::KeyCode code, uint16 ascii);
     void queueButton(Common::EventType type);
 
@@ -181,5 +195,7 @@ private:
     float  _speed      = 0.0f;  // of the pointer under the arrow keys, pixels per ms
     float  _restX = 0.0f, _restY = 0.0f;  // fractions of a pixel not moved yet
     int    _mouseRestX = 0, _mouseRestY = 0;
+    bool   _altHeld      = false;
+    bool   _arrowSent[4] = {false, false, false, false};  // arrow keys that are down for the game
     uint8_t _mouseButtons = 0;  // of the USB mouse, at the last poll
 };

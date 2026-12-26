@@ -276,6 +276,16 @@ void app_main(void) {
         "scummvm", "--add", "--recursive", "--no-exit", "--path=" SCUMMVM_DIR, NULL,
     };
     static const char* argv_launcher[] = {"scummvm", NULL};
+#ifdef SCUMMVM_TEST
+    const char* test_game = autorun_game();
+    if (test_game != NULL) {
+        static char        path[96];
+        static const char* argv_test[] = {"scummvm", path, "--auto-detect", NULL};
+        snprintf(path, sizeof(path), "--path=" SCUMMVM_DIR "/%s", test_game);
+        scummvm_tanmatsu_start(3, argv_test, fatal_message);
+        return;
+    }
+#endif
     if (game_folders_changed()) {
         scummvm_tanmatsu_on_config_saved(folders_searched);
         scummvm_tanmatsu_start(5, argv_add, fatal_message);

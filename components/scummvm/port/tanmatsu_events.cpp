@@ -12,6 +12,10 @@
 //   red cross .. blue cloud (F1 to F5), Esc, Enter, Backspace, Tab: themselves
 //   volume keys       the speaker volume
 //
+// Some games are played with the arrow keys themselves (kArrowKeyGames):
+// there the arrows are arrow keys, and Alt with an arrow moves the pointer.
+// In every other game Alt with an arrow is the arrow key.
+//
 // Letters, digits and punctuation come as the characters the keyboard
 // makes (the BSP's keyboard events, AltGr included); the other keys come
 // from the scancodes. A USB mouse (port/usb_mouse.c) works next to all
@@ -21,7 +25,10 @@
 
 #include "tanmatsu_backend.h"
 
+#include "common/config-manager.h"
+
 #include "audio.h"
+#include "autorun.h"
 #include "bsp/input.h"
 #include "crashlog.h"
 #include "esp_log.h"
@@ -103,6 +110,37 @@ static const ScancodeKey kScancodeKeys[] = {
     {BSP_INPUT_SCANCODE_ESCAPED_GREY_PGDN, Common::KEYCODE_PAGEDOWN, 0},
 };
 
+// Games that walk or steer with the arrow keys, by ScummVM's game id: the
+// start of it, so that "ultima4" is "ultima4_enh" too.
+static const char* const kArrowKeyGames[] = {"eob", "ultima4", "ultima6", "savageempire", "martiandreams"};
+
+// Only while the game itself is on the screen: in ScummVM's launcher and
+// menus the arrows always move the pointer.
+static bool game_is(const char* const* ids, int count) {
+    const Common::ConfigManager::Domain* domain = ConfMan.getActiveDomain();
+    if (domain == nullptr) {
+        return false;
+    }
+    const Common::String id = domain->getValOrDefault("gameid");
+    for (int i = 0; i < count; i++) {
+        if (id.hasPrefix(ids[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Eye of the Beholder turns with Home and Page Up, which the badge does not
+// have. It has no use for F1 and F2: the red cross turns left, the orange
+// triangle turns right.
+static Common::KeyCode game_key(Common::KeyCode key) {
+    static const char* const kEob[] = {"eob"};
+    if ((key == Common::KEYCODE_F1 || key == Common::KEYCODE_F2) && game_is(kEob, 1)) {
+        return key == Common::KEYCODE_F1 ? Common::KEYCODE_HOME : Common::KEYCODE_PAGEUP;
+    }
+    return key;
+}
+
 static byte modifiers_of(uint32_t bsp) {
     byte flags = 0;
     if (bsp & BSP_INPUT_MODIFIER_SHIFT) flags |= Common::KBD_SHIFT;
@@ -144,9 +182,15 @@ void TanmatsuEvents::pumpKeyboard() {
                     }
                     break;
                 }
+                if (code == BSP_INPUT_SCANCODE_LEFTALT || code == BSP_INPUT_SCANCODE_ESCAPED_RALT) {
+                    _altHeld = !released;
+                    break;
+                }
                 for (const ScancodeKey& key : kScancodeKeys) {
                     if (key.scancode == code) {
-                        queueKey(released ? Common::EVENT_KEYUP : Common::EVENT_KEYDOWN, key.key, key.ascii);
+                        const Common::KeyCode k = game_key(key.key);
+                        queueKey(released ? Common::EVENT_KEYUP : Common::EVENT_KEYDOWN, k,
+                                 k == key.key ? key.ascii : 0);
                         break;
                     }
                 }
@@ -187,6 +231,23 @@ void TanmatsuEvents::pumpKeyboard() {
     }
 }
 
+// The arrows as arrow keys. Down and up only: ScummVM's event manager makes
+// the repeats. When Alt changes what the arrows are, a key that was sent
+// down is sent up, so that no game walks on by itself.
+void TanmatsuEvents::sendArrowKeys(const bool held[4]) {
+    static const Common::KeyCode kArrows[4] = {Common::KEYCODE_UP, Common::KEYCODE_DOWN, Common::KEYCODE_LEFT,
+                                               Common::KEYCODE_RIGHT};
+    const byte modifiers = _modifiers;
+    _modifiers &= ~Common::KBD_ALT;
+    for (int i = 0; i < 4; i++) {
+        if (held[i] != _arrowSent[i]) {
+            queueKey(held[i] ? Common::EVENT_KEYDOWN : Common::EVENT_KEYUP, kArrows[i], 0);
+            _arrowSent[i] = held[i];
+        }
+    }
+    _modifiers = modifiers;
+}
+
 // The arrow keys move the pointer. Polled, not taken from events: the
 // speed follows how long a key is held, and a key that is held sends no
 // events. Speeds are in game pixels per millisecond: a tap moves one
@@ -203,6 +264,15 @@ void TanmatsuEvents::pumpPointerKeys() {
     bsp_input_read_navigation_key(BSP_INPUT_NAVIGATION_KEY_DOWN, &down);
     bsp_input_read_navigation_key(BSP_INPUT_NAVIGATION_KEY_LEFT, &left);
     bsp_input_read_navigation_key(BSP_INPUT_NAVIGATION_KEY_RIGHT, &right);
+    // The game id takes a lookup in the settings: only when an arrow is held.
+    const bool any     = up || down || left || right;
+    const bool asKeys  = any && !_gfx->isOverlayVisible() &&
+                        game_is(kArrowKeyGames, ARRAYSIZE(kArrowKeyGames)) != _altHeld;
+    const bool keys[4] = {asKeys && up, asKeys && down, asKeys && left, asKeys && right};
+    sendArrowKeys(keys);
+    if (asKeys) {
+        up = down = left = right = false;
+    }
     const int dirx = (right ? 1 : 0) - (left ? 1 : 0);
     const int diry = (down ? 1 : 0) - (up ? 1 : 0);
     if (dirx == 0 && diry == 0) {
@@ -286,6 +356,11 @@ bool TanmatsuEvents::pollEvent(Common::Event& event) {
         pumpKeyboard();
         pumpPointerKeys();
         pumpMouse();
+#ifdef SCUMMVM_TEST
+        if (autorun_poll(_gfx, _queue)) {
+            tanmatsu_back_to_launcher();
+        }
+#endif
     }
     if (_queue.empty()) {
         return false;

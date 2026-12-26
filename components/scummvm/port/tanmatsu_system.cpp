@@ -146,7 +146,7 @@ void OSystem_Tanmatsu::getTimeAndDate(TimeDate& td, bool skipRecord) const {
     td.tm_wday = t.tm_wday;
 }
 
-static void back_to_launcher() {
+void tanmatsu_back_to_launcher() {
     s_stopping = true;
     fflush(stdout);
     // esp_restart() resets the cores but not every peripheral: leave no
@@ -164,7 +164,7 @@ static void back_to_launcher() {
 // reset into the same app.
 extern "C" void __wrap_exit(int code) {
     ESP_LOGW(TAG, "exit(%d)", code);
-    back_to_launcher();
+    tanmatsu_back_to_launcher();
     for (;;) {
         vTaskDelay(portMAX_DELAY);
     }
@@ -172,7 +172,7 @@ extern "C" void __wrap_exit(int code) {
 
 void OSystem_Tanmatsu::quit() {
     ESP_LOGI(TAG, "Quit");
-    back_to_launcher();
+    tanmatsu_back_to_launcher();
 }
 
 void OSystem_Tanmatsu::fatalError() {
@@ -188,7 +188,7 @@ void OSystem_Tanmatsu::fatalError() {
     if (s_fatal != nullptr) {
         s_fatal("ScummVM stopped with an error.\n\nThe log is in " SCUMMVM_FOLDER " on the SD card.");
     }
-    back_to_launcher();
+    tanmatsu_back_to_launcher();
 }
 
 void OSystem_Tanmatsu::logMessage(LogMessageType::Type type, const char* message) {
@@ -224,11 +224,13 @@ static void heartbeat_task(void* arg) {
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(5000));
         profiler_flush();
-        ESP_LOGI(TAG, "heartbeat: internal %u free (%u lowest), psram %u free (%u lowest), mixer worst %ld us",
+        ESP_LOGI(TAG, "heartbeat: internal %u free (%u lowest), psram %u free (%u lowest), mixer worst %ld us, "
+                 "%lu pictures",
                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
                  (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
-                 (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM), (long)tanmatsu_mixer_worst_us());
+                 (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM), (long)tanmatsu_mixer_worst_us(),
+                 (unsigned long)tanmatsu_frames_shown());
     }
 }
 #endif
@@ -248,7 +250,7 @@ static void main_task(void* arg) {
     ESP_LOGI(TAG, "scummvm_main returned %d", res);
     // No g_system->destroy(): it deletes the timer manager while the timer
     // task may be in it, and the restart frees everything anyway.
-    back_to_launcher();
+    tanmatsu_back_to_launcher();
     vTaskDelete(NULL);
 }
 
@@ -298,6 +300,6 @@ extern "C" void scummvm_tanmatsu_start(int argc, const char* const* argv, scummv
         if (fatal != nullptr) {
             fatal("Not enough memory to start ScummVM.");
         }
-        back_to_launcher();
+        tanmatsu_back_to_launcher();
     }
 }

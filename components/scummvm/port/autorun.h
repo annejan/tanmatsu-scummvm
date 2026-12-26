@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Test runs with nobody at the badge, in a test build only (make TEST=1).
+// The file autorun.txt in the test folder names a game and what to press:
+//
+//   game eob1            the folder in /scummvm-test: ScummVM starts it
+//   3000 key RETURN      3000 ms after the line before: press and release
+//   500 key a            a character
+//   200 down UP          press and hold, until "up UP"
+//   100 move 160 100     the pointer, in game pixels
+//   100 click            left button (rclick: right button)
+//   1000 shot title      the picture as it is shown, to shot-title.565
+//   0 quit               back to the badge's launcher
+//
+// tools/autorun_pc.py plays the same file on a PC.
+#pragma once
+
+#ifdef SCUMMVM_TEST
+
+#include "common/events.h"
+#include "common/queue.h"
+
+#include "scummvm_tanmatsu.h"  // autorun_game()
+
+class TanmatsuGraphicsManager;
+
+/// Queues what is due now. True when the run asks to quit.
+bool autorun_poll(TanmatsuGraphicsManager* gfx, Common::Queue<Common::Event>& queue);
+
+#endif

@@ -4,6 +4,11 @@ include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 if(SCUMMVM_RELEASE)
     idf_build_set_property(COMPILE_DEFINITIONS "SCUMMVM_RELEASE" APPEND)
 endif()
+# make build TEST=1: a folder and a slug of its own, and scripted runs
+# (components/scummvm/port/autorun.h)
+if(SCUMMVM_TEST)
+    idf_build_set_property(COMPILE_DEFINITIONS "SCUMMVM_TEST" APPEND)
+endif()
 project(application)
 
 # The engine plugins (components/scummvm/CMakeLists.txt): linked after the

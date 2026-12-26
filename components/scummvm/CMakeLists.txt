@@ -28,6 +28,7 @@ set(S ${CMAKE_CURRENT_LIST_DIR}/scummvm)
 
 set(port_srcs
     port/audio.c
+    port/autorun.cpp
     port/crashlog.c
     port/dircache.c
     port/display.c
@@ -84,7 +85,7 @@ set(configure_flags
     --disable-debug
     --disable-all-engines
     --disable-detection-full
-    --disable-mt32emu --disable-seq-midi --disable-timidity --disable-lua
+    --disable-mt32emu --disable-seq-midi --disable-timidity
     --disable-scalers --disable-hq-scalers --disable-edge-scalers --disable-aspect
     --disable-translation --disable-taskbar --disable-cloud --disable-system-dialogs
     --disable-eventrecorder --disable-tts --disable-tinygl
@@ -124,6 +125,17 @@ if(scummvm_freetype)
     list(APPEND configure_flags --enable-freetype2 --with-freetype2-prefix=${ft_prefix})
 else()
     list(APPEND configure_flags --disable-freetype2)
+endif()
+# Lua, from ScummVM's own tree (common/lua): Ultima VI's engine (The Savage
+# Empire, Martian Dreams) runs its scripts with it. It goes in the plugins
+# that use it, not in the app (see below, lua_plugins).
+set(lua_plugins ultima)
+if(SCUMMVM_PLUGINS AND "ultima6" IN_LIST SCUMMVM_ENGINES)
+    set(scummvm_lua ON)
+    list(APPEND configure_flags --enable-lua)
+else()
+    set(scummvm_lua OFF)
+    list(APPEND configure_flags --disable-lua)
 endif()
 string(REPLACE ";" "," engines_csv "${SCUMMVM_ENGINES}")
 list(APPEND configure_flags --enable-engine=${engines_csv})
@@ -182,6 +194,13 @@ if(NOT old_stamp STREQUAL stamp_text OR NOT EXISTS ${CFG}/config.h)
         file(READ ${CFG}/config.h h)
         string(REPLACE "#define USE_FREETYPE2\n" "/* USE_FREETYPE2: only in the plugins that use it */\n" h "${h}")
         file(WRITE ${CFG}/config.h "${h}")
+    endif()
+    if(scummvm_lua)
+        # The engine needs USE_LUA to be configured in, but the app does not
+        # compile Lua: its objects go in the plugin.
+        file(READ ${CFG}/config.mk mk)
+        string(REGEX REPLACE "(^|\n)USE_LUA *= *1" "\\1# USE_LUA: only in the plugins that use it" mk "${mk}")
+        file(WRITE ${CFG}/config.mk "${mk}")
     endif()
     file(WRITE ${stamp_file} "${stamp_text}")
 endif()
@@ -350,6 +369,8 @@ if(scummvm_plugins)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE SCUMMVM_PLUGIN_AREA_KB=${SCUMMVM_PLUGIN_AREA_KB})
     set(plugin_libs "")
     set(plugin_targets "")
+    file(GLOB lua_srcs ${S}/common/lua/*.cpp)
+    set_source_files_properties(${lua_srcs} PROPERTIES COMPILE_OPTIONS "${scummvm_opts};-w;-O2")
     foreach(name ${scummvm_plugins})
         add_library(svm_plugin_${name} STATIC EXCLUDE_FROM_ALL ${plugin_srcs_${name}})
         set_source_files_properties(${plugin_srcs_${name}} PROPERTIES COMPILE_OPTIONS "${scummvm_opts};-w;-O2")
@@ -367,6 +388,9 @@ if(scummvm_plugins)
             add_dependencies(svm_plugin_${name} freetype)
             list(APPEND plugin_libs $<TARGET_FILE:freetype>)
             set_property(GLOBAL APPEND PROPERTY SCUMMVM_FREETYPE_PLUGINS ${name})
+        endif()
+        if(scummvm_lua AND name IN_LIST lua_plugins)
+            target_sources(svm_plugin_${name} PRIVATE ${lua_srcs})
         endif()
         list(APPEND plugin_targets svm_plugin_${name})
     endforeach()

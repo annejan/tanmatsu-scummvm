@@ -15,6 +15,7 @@
 
 #include "tanmatsu_backend.h"
 
+#include <stdio.h>
 #include <string.h>
 #include "display.h"
 #include "esp_heap_caps.h"
@@ -387,6 +388,9 @@ void TanmatsuGraphicsManager::drawCursor(uint16_t* out, int width, int height) {
 
 // ---- Presenting ----
 
+// Pictures handed to the panel, for the heartbeat line in the log.
+static volatile uint32_t s_framesShown = 0;
+
 void TanmatsuGraphicsManager::setPresentSize(int width, int height) {
     if (width == _outWidth && height == _outHeight) {
         return;
@@ -487,4 +491,31 @@ void TanmatsuGraphicsManager::updateScreen() {
     // other buffer is free to draw into next time.
     display_present_async(out);
     _outIndex ^= 1;
+    s_framesShown = s_framesShown + 1;
 }
+
+uint32_t tanmatsu_frames_shown(void) {
+    static uint32_t last  = 0;
+    const uint32_t  now   = s_framesShown;
+    const uint32_t  shown = now - last;
+    last                  = now;
+    return shown;
+}
+
+#ifdef SCUMMVM_TEST
+void TanmatsuGraphicsManager::saveShown(const char* path) {
+    const uint16_t* shown = _out[_outIndex ^ 1];
+    FILE*           f     = fopen(path, "wb");
+    if (f == nullptr || shown == nullptr) {
+        ESP_LOGE(TAG, "%s: cannot write", path);
+        if (f != nullptr) {
+            fclose(f);
+        }
+        return;
+    }
+    const uint16_t size[2] = {(uint16_t)_outWidth, (uint16_t)_outHeight};
+    fwrite(size, sizeof(size), 1, f);
+    fwrite(shown, 2, (size_t)_outWidth * _outHeight, f);
+    fclose(f);
+}
+#endif

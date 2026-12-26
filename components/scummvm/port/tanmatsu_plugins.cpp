@@ -55,8 +55,8 @@ EXT_RAM_BSS_ATTR __attribute__((aligned(128))) uint8_t scummvm_plugin_area[SCUMM
 // app repository installed (SD card or internal flash), then the folder
 // that "make install-plugins" fills.
 static const char* const s_plugin_dirs[] = {
-    "/sd/apps/com.annejan.scummvm/engines",
-    "/int/apps/com.annejan.scummvm/engines",
+    SCUMMVM_SD_MOUNT "/apps/" SCUMMVM_SLUG "/engines",
+    "/int/apps/" SCUMMVM_SLUG "/engines",
     SCUMMVM_DIR "/engines",
 };
 

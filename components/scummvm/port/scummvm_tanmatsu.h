@@ -13,7 +13,15 @@ extern "C" {
 #define SCUMMVM_SD_MOUNT "/sd"
 /// ScummVM's folder as the player sees it on the card: settings, saves,
 /// logs, and one folder for each game.
+/// A test build (make TEST=1) has a folder and a slug of its own, so that it
+/// touches nothing of an installed ScummVM.
+#ifdef SCUMMVM_TEST
+#define SCUMMVM_FOLDER "/scummvm-test"
+#define SCUMMVM_SLUG   "com.annejan.scummvm-test"
+#else
 #define SCUMMVM_FOLDER "/scummvm"
+#define SCUMMVM_SLUG   "com.annejan.scummvm"
+#endif
 #define SCUMMVM_DIR    SCUMMVM_SD_MOUNT SCUMMVM_FOLDER
 
 /// Shows a message on the panel and goes back to the launcher.
@@ -29,6 +37,11 @@ void scummvm_tanmatsu_start(int argc, const char* const* argv, scummvm_fatal_fn 
 /// keeps the fingerprint of the folders it searched. NULL for none.
 typedef void (*scummvm_config_saved_fn)(void);
 void scummvm_tanmatsu_on_config_saved(scummvm_config_saved_fn fn);
+
+#ifdef SCUMMVM_TEST
+/// The game folder of a test run (port/autorun.h), or NULL.
+const char* autorun_game(void);
+#endif
 
 #ifdef __cplusplus
 }

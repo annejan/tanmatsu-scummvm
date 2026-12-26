@@ -17,6 +17,16 @@ ifeq ($(RELEASE), 1)
 VARIANT := -release
 VARIANT_SDKCONFIG := ;sdkconfigs/release
 endif
+# TEST=1: a test build next to an installed ScummVM. Slug
+# com.annejan.scummvm-test, folder /sd/scummvm-test, and scripted runs from
+# autorun.txt (components/scummvm/port/autorun.h).
+TEST ?= 0
+ifeq ($(TEST), 1)
+APP_SLUG := com.annejan.scummvm-test
+APP_TITLE := ScummVM test
+PLUGIN_DIR := /sd/scummvm-test/engines
+VARIANT := $(VARIANT)-test
+endif
 IDF_VERSION ?= v6.0.2
 BUILD ?= build/$(DEVICE)$(VARIANT)
 FAT ?= 0
@@ -48,7 +58,7 @@ else
 $(error "ScummVM for Tanmatsu only runs on the ESP32-P4 badges: DEVICE=tanmatsu or DEVICE=konsool")
 endif
 
-IDF_PARAMS := -B $(BUILD) -DDEVICE=$(DEVICE) -DSDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS)" -DSDKCONFIG=$(SDKCONFIG) -DIDF_TARGET=$(IDF_TARGET) -DFAT=$(FAT) -DSCUMMVM_RELEASE=$(RELEASE)$(if $(SCUMMVM_ENGINES), -DSCUMMVM_ENGINES="$(SCUMMVM_ENGINES)")$(if $(SCUMMVM_HIGHRES), -DSCUMMVM_HIGHRES=$(SCUMMVM_HIGHRES))
+IDF_PARAMS := -B $(BUILD) -DDEVICE=$(DEVICE) -DSDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS)" -DSDKCONFIG=$(SDKCONFIG) -DIDF_TARGET=$(IDF_TARGET) -DFAT=$(FAT) -DSCUMMVM_RELEASE=$(RELEASE) -DSCUMMVM_TEST=$(TEST)$(if $(SCUMMVM_ENGINES), -DSCUMMVM_ENGINES="$(SCUMMVM_ENGINES)")$(if $(SCUMMVM_HIGHRES), -DSCUMMVM_HIGHRES=$(SCUMMVM_HIGHRES))
 
 #####
 
