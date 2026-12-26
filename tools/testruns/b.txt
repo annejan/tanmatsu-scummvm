@@ -1,0 +1,307 @@
+game /scummvm/eob2
+10000 key ESC
+4000 key ESC
+2000 key DOWN
+500 key RETURN
+3000 nop
+800 move 25 75
+300 click
+1200 key RETURN
+1200 key RETURN
+1200 key RETURN
+1200 key RETURN
+1200 nop
+400 key k
+1200 key a
+300 key b
+300 key c
+500 key RETURN
+1500 nop
+800 move 85 75
+300 click
+1200 key RETURN
+1200 key RETURN
+1200 key RETURN
+1200 key RETURN
+1200 nop
+400 key k
+1200 key a
+300 key b
+300 key d
+500 key RETURN
+1500 nop
+800 move 25 140
+300 click
+1200 key RETURN
+1200 key RETURN
+1200 key RETURN
+1200 key RETURN
+1200 nop
+400 key k
+1200 key a
+300 key b
+300 key e
+500 key RETURN
+1500 nop
+800 move 85 140
+300 click
+1200 key RETURN
+1200 key RETURN
+1200 key RETURN
+1200 key RETURN
+1200 nop
+400 key k
+1200 key a
+300 key b
+300 key f
+500 key RETURN
+1500 nop
+1000 key p
+5000 shot eob2-d1
+3000 key RETURN
+3000 nop
+500 key LEFT
+800 nop
+500 key RIGHT
+500 key HOME
+800 shot eob2-e2
+500 key UP
+500 key UP
+800 shot eob2-e3
+0 quit
+game /scummvm/savage
+10000 key ESC
+2000 key ESC
+3000 key DOWN
+500 key RETURN
+3000 key SPACE
+1500 key SPACE
+4000 key a
+2000 key a
+500 key b
+1000 key RETURN
+2500 shot savage-b00
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 shot savage-b06
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 shot savage-b16
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 shot savage-b23
+300 key a
+300 key RETURN
+0 quit
+game /scummvm/martian
+10000 key ESC
+2000 key ESC
+3000 key DOWN
+500 key RETURN
+3000 key SPACE
+1500 key SPACE
+4000 key a
+2000 key a
+500 key b
+1000 key RETURN
+2500 shot martian-b00
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 shot martian-b12
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 nop
+300 key a
+300 key RETURN
+2500 shot martian-b23
+300 key a
+300 key RETURN
+0 quit
+game /scummvm/ultima4
+15000 key ESC
+2000 key ESC
+6000 key ESC
+4000 key i
+3000 key i
+1000 key a
+500 key RETURN
+1000 key m
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key a
+2500 key a
+2500 key a
+2500 key a
+2500 key a
+2500 key a
+2500 key a
+2500 key a
+2500 key a
+2500 key a
+2500 key a
+2500 key a
+2500 key a
+2500 key a
+2500 key a
+2500 key a
+2000 key SPACE
+500 nop
+2000 key SPACE
+500 nop
+2000 key SPACE
+500 nop
+2000 key SPACE
+500 nop
+2000 key SPACE
+500 nop
+1000 key UP
+1000 key LEFT
+500 shot ultima4-d1
+1000 key UP
+1000 key LEFT
+500 shot ultima4-d2
+0 quit

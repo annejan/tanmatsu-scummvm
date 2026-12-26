@@ -1,0 +1,14 @@
+game /scummvm/qfg1
+14000 shot qfg1-1
+1000 key ESC
+6000 shot qfg1-2
+1000 key ESC
+6000 shot qfg1-3
+1000 quit
+game /scummvm/qfg2
+14000 shot qfg2-1
+1000 key ESC
+6000 shot qfg2-2
+1000 key ESC
+6000 shot qfg2-3
+1000 quit
