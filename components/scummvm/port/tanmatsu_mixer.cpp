@@ -20,6 +20,16 @@ static TanmatsuMixerManager* s_manager = nullptr;
 
 // The worst mixer call so far, in microseconds: the heartbeat logs it.
 static volatile int32_t s_worst_us = 0;
+#ifdef SCUMMVM_TEST
+// For a test run's results: the same over the whole run, and the average.
+static volatile int32_t  s_run_worst_us = 0;
+static volatile uint32_t s_run_us = 0, s_run_calls = 0;
+
+void tanmatsu_mixer_run(int32_t* worst_us, uint32_t* average_us) {
+    *worst_us   = s_run_worst_us;
+    *average_us = s_run_calls != 0 ? s_run_us / s_run_calls : 0;
+}
+#endif
 
 int32_t tanmatsu_mixer_worst_us(void) {
     int32_t worst = s_worst_us;
@@ -39,6 +49,13 @@ static void fill(int16_t* samples, int frames) {
     if (took > s_worst_us) {
         s_worst_us = took;
     }
+#ifdef SCUMMVM_TEST
+    if (took > s_run_worst_us) {
+        s_run_worst_us = took;
+    }
+    s_run_us    = s_run_us + (uint32_t)took;
+    s_run_calls = s_run_calls + 1;
+#endif
 }
 
 TanmatsuMixerManager::~TanmatsuMixerManager() {

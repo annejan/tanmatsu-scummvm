@@ -21,69 +21,115 @@
 #include "crashlog.h"
 #include "esp_app_desc.h"
 #include "esp_log.h"
+#include "esp_rom_sys.h"
+#include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "hal/wdt_hal.h"
 #include "nvs_flash.h"
-#include "pax_fonts.h"
 #include "pax_gfx.h"
-#include "pax_text.h"
+#include "port_screen.h"
 #include "scummvm_tanmatsu.h"
 #include "sdlog.h"
 
 static char const TAG[] = "main";
 
-// Makes a picture as large as the panel, turned the way the panel is, with
-// the title on it. Only used before ScummVM owns the display.
-static bool screen_begin(pax_buf_t* fb, size_t* h_res, size_t* v_res) {
+// The app's own screens before ScummVM owns the display, and its error screens:
+// unscii-16 on a flat dark ground (port/port_screen.h). `message` is a title,
+// an empty line, and the text. Without an empty line it is all text, under the
+// title "ScummVM stopped". A title has room for 47 letters; longer lines of
+// text are folded. The picture is drawn the way the player sees the panel,
+// 800 x 480; PAX turns it the way the panel is.
+static void show_screen(const char* what, const char* message, const char* footer) {
+    size_t                     h_res = 0, v_res = 0;
     bsp_display_color_format_t format = 0;
     bsp_display_endianness_t   endian = 0;
-    if (bsp_display_get_parameters(h_res, v_res, &format, &endian) != ESP_OK) {
-        return false;
+    if (bsp_display_get_parameters(&h_res, &v_res, &format, &endian) != ESP_OK) {
+        return;
     }
-    pax_buf_init(fb, NULL, *h_res, *v_res, PAX_BUF_16_565RGB);
-    pax_buf_reversed(fb, endian == BSP_DISPLAY_ENDIAN_BIG);
+    // Two pictures: the one that is drawn here, and the turned one.
+    const size_t size = PORT_SCREEN_W * PORT_SCREEN_H * sizeof(uint16_t);
+    uint8_t*     mem  = h_res * v_res * sizeof(uint16_t) <= size ? scummvm_tanmatsu_screen_memory(2 * size) : NULL;
+    if (mem == NULL) {
+        return;
+    }
+    uint16_t*   px = (uint16_t*)mem;
+    static char title[64], text[800];
+    const char* gap = strstr(message, "\n\n");
+    if (gap != NULL) {
+        snprintf(title, sizeof(title), "%.*s", (int)(gap - message), message);
+        message = gap + 2;
+    } else {
+        snprintf(title, sizeof(title), "ScummVM stopped");
+    }
+    // Fold at 60 letters: they are 12 wide, and the text starts at 40.
+    size_t n = 0, col = 0;
+    for (const char* c = message; *c != 0 && n < sizeof(text) - 2; c++) {
+        if (*c == '\n') {
+            col = 0;
+        } else if (col >= 60 || (col >= 50 && *c == ' ')) {
+            text[n++] = '\n';
+            col       = 0;
+            if (*c == ' ') {
+                continue;
+            }
+        }
+        text[n++] = *c;
+        col      += *c != '\n';
+    }
+    text[n] = 0;
+    port_screen_begin(px, "ScummVM", what, NULL);
+    port_screen_message(px, title, text);
+    port_screen_foot(px, footer);
+
+    pax_buf_t fb = {0};
+    pax_buf_init(&fb, mem + size, h_res, v_res, PAX_BUF_16_565RGB);
+    pax_buf_reversed(&fb, endian == BSP_DISPLAY_ENDIAN_BIG);
     switch (bsp_display_get_default_rotation()) {
         case BSP_DISPLAY_ROTATION_90:
-            pax_buf_set_orientation(fb, PAX_O_ROT_CCW);
+            pax_buf_set_orientation(&fb, PAX_O_ROT_CCW);
             break;
         case BSP_DISPLAY_ROTATION_180:
-            pax_buf_set_orientation(fb, PAX_O_ROT_HALF);
+            pax_buf_set_orientation(&fb, PAX_O_ROT_HALF);
             break;
         case BSP_DISPLAY_ROTATION_270:
-            pax_buf_set_orientation(fb, PAX_O_ROT_CW);
+            pax_buf_set_orientation(&fb, PAX_O_ROT_CW);
             break;
         default:
             break;
     }
-    pax_background(fb, 0xFF000000);
-    pax_draw_text(fb, 0xFF40C0FF, pax_font_sky_mono, 24, 48, 40, "ScummVM");
-    return true;
-}
-
-// Puts the picture on the panel. It stays up until ScummVM draws.
-static void screen_end(pax_buf_t* fb, size_t h_res, size_t v_res, const char* footer) {
-    pax_draw_text(fb, 0xFFA0A0A0, pax_font_sky_mono, 16, 48, pax_buf_get_height(fb) - 56, footer);
-    bsp_display_blit(0, 0, h_res, v_res, pax_buf_get_pixels(fb));
-    // The panel driver copies the picture after the call: wait for that
-    // before the picture goes away.
-    bsp_display_wait(UINT32_MAX);
-    pax_buf_destroy(fb);
-}
-
-static void show_screen(const char* message, const char* footer) {
-    pax_buf_t fb    = {0};
-    size_t    h_res = 0, v_res = 0;
-    if (screen_begin(&fb, &h_res, &v_res)) {
-        pax_draw_text(&fb, 0xFFFFFFFF, pax_font_sky_mono, 16, 48, 80, message);
-        screen_end(&fb, h_res, v_res, footer);
+    pax_background(&fb, 0xFF000000);
+    // Pixel by pixel, so that PAX turns the picture. It takes about 50 ms.
+    for (int y = 0; y < PORT_SCREEN_H; y++) {
+        for (int x = 0; x < PORT_SCREEN_W; x++) {
+            const uint32_t p = px[y * PORT_SCREEN_W + x], r = p >> 11, g = p >> 5 & 63, b = p & 31;
+            pax_set_pixel(&fb, 0xFF000000u | (r << 3 | r >> 2) << 16 | (g << 2 | g >> 4) << 8 | (b << 3 | b >> 2), x,
+                          y);
+        }
     }
+    bsp_display_blit(0, 0, h_res, v_res, pax_buf_get_pixels(&fb));
+    // The panel driver copies the picture after the call: wait for that
+    // before the memory gets another use. The picture stays up until ScummVM
+    // draws.
+    bsp_display_wait(UINT32_MAX);
+    pax_buf_destroy(&fb);
 }
 
 // Shows a message on the panel until a key is pressed, then returns to the
 // launcher.
 static void fatal_message(const char* message) {
     ESP_LOGE(TAG, "%s", message);
-    show_screen(message, "Press any key to return to the launcher");
+    show_screen("", message, "Press a key: back to the launcher");
+#ifdef SCUMMVM_TEST
+    if (autorun_game() != NULL) {
+        // Nobody is there to press a key: on to the next game.
+        sdlog_stop();
+        if (autorun_more()) {
+            esp_restart();
+        }
+        bsp_device_restart_to_launcher();
+    }
+#endif
 
     QueueHandle_t queue = NULL;
     if (bsp_input_get_queue(&queue) == ESP_OK) {
@@ -107,6 +153,25 @@ static void fatal_message(const char* message) {
     sdlog_stop();
 #endif
     bsp_device_restart_to_launcher();
+}
+
+// The bootloader starts the RTC watchdog with 9 s, and ESP-IDF switches it off
+// before app_main(). In one build of tanmatsu-supertux that had no effect: the
+// enable bit stayed on and the badge started again every 11 s. So look at the
+// bit, and repeat. Returns how often it took; 0 is the normal case.
+// From tanmatsu-supertux (867a5cc).
+static int stop_boot_watchdog(void) {
+    wdt_hal_context_t rtc   = RWDT_HAL_CONTEXT_DEFAULT();
+    int               tries = 0;
+    while (wdt_hal_is_enabled(&rtc) && tries < 1000) {
+        wdt_hal_write_protect_disable(&rtc);
+        wdt_hal_disable(&rtc);
+        esp_rom_delay_us(20);
+        wdt_hal_write_protect_enable(&rtc);
+        esp_rom_delay_us(20);
+        tries++;
+    }
+    return tries;
 }
 
 #define SCUMMVM_SD_MAX_FILES 24
@@ -191,14 +256,29 @@ static bool game_folders_changed(void) {
     return true;
 }
 
+// What the start screen says, for the half minute that a search can take.
+static const char start_text[] =
+    "ScummVM\n\n"
+    "Arrows             move the pointer\n"
+    "Left space bar     left mouse button\n"
+    "Right space bar    right mouse button\n"
+    "Purple diamond     menu: save, load, options, quit\n"
+    "\n"
+    "A USB mouse works too.\n"
+    "\n"
+    "Games go in " SCUMMVM_FOLDER " on the SD card,\n"
+    "each in a folder of its own.";
+
 void app_main(void) {
+    const int watchdog = stop_boot_watchdog();
+    (void)watchdog;  // a release build has no log
 #ifndef SCUMMVM_RELEASE
     const bool crashed = crashlog_pending();
 #endif
+    // Never erase NVS here: the launcher's settings (WiFi) live in it.
     esp_err_t res = nvs_flash_init();
-    if (res == ESP_ERR_NVS_NO_FREE_PAGES || res == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-        nvs_flash_erase();
-        nvs_flash_init();
+    if (res != ESP_OK) {
+        ESP_LOGW(TAG, "NVS: %s", esp_err_to_name(res));
     }
 
     const bsp_configuration_t bsp_configuration = {
@@ -263,7 +343,10 @@ void app_main(void) {
         stderr = engine_log;
         stdout = engine_log;
     }
-    ESP_LOGI(TAG, "ScummVM for Tanmatsu starting");
+    ESP_LOGI(TAG, "ScummVM for Tanmatsu starting, reset reason %d", (int)esp_reset_reason());
+    if (watchdog != 0) {
+        ESP_LOGW(TAG, "The bootloader's watchdog was still on: switched off after %d tries", watchdog);
+    }
     // A crash early in start-up must not take its own report with it: write
     // the previous one now, and get it onto the card.
     crashlog_report();
@@ -277,7 +360,6 @@ void app_main(void) {
     }
 #endif
 
-    show_screen("Looking for games...", "Purple diamond: menu, with Quit");
     if (int_res != ESP_OK) {
         ESP_LOGW(TAG, "No internal storage at /int: %s", esp_err_to_name(int_res));
     }
@@ -304,11 +386,17 @@ void app_main(void) {
         // A full path is on the card, such as a game of the installed ScummVM.
         snprintf(path, sizeof(path), "--path=%s/%s", test_game[0] == '/' ? SCUMMVM_SD_MOUNT : SCUMMVM_DIR,
                  test_game[0] == '/' ? test_game + 1 : test_game);
+        static char what[96];
+        snprintf(what, sizeof(what), "Test run\n\n%s", test_game);
+        show_screen("Test run", what, "");
         scummvm_tanmatsu_start(3, argv_test, fatal_message);
         return;
     }
 #endif
-    if (game_folders_changed()) {
+    const bool search = game_folders_changed();
+    show_screen(search ? "Looking for games" : "Starting", start_text,
+                search ? "With many games this takes half a minute" : "");
+    if (search) {
         scummvm_tanmatsu_on_config_saved(folders_searched);
         scummvm_tanmatsu_start(5, argv_add, fatal_message);
     } else {

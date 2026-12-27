@@ -6,6 +6,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -39,6 +40,17 @@ void scummvm_tanmatsu_start(int argc, const char* const* argv, scummvm_fatal_fn 
 /// keeps the fingerprint of the folders it searched. NULL for none.
 typedef void (*scummvm_config_saved_fn)(void);
 void scummvm_tanmatsu_on_config_saved(scummvm_config_saved_fn fn);
+
+/// Shows a message with the app's own screen, waits for a key and goes back
+/// to the launcher. For a stop that ScummVM would report with words that do
+/// not help. The message is a title, an empty line and the text; it also goes
+/// to error.txt in ScummVM's folder.
+void scummvm_tanmatsu_fatal(const char* message);
+
+/// Memory for the app's own screens, aligned for the display: the engine
+/// plugin's area, so that an error screen also shows when the heap is full.
+/// Only before ScummVM starts, or when it will not go on.
+void* scummvm_tanmatsu_screen_memory(size_t size);
 
 #ifdef SCUMMVM_TEST
 /// The game folder of a test run (port/autorun.h), or NULL. The first call

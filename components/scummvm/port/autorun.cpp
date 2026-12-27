@@ -50,10 +50,15 @@ static void save_result() {
     const unsigned first = tanmatsu_first_picture_ms();
     const unsigned total = tanmatsu_frames_total();
     const unsigned now   = (unsigned)(esp_timer_get_time() / 1000);
+    int32_t        worst = 0;
+    uint32_t       average = 0;
+    tanmatsu_mixer_run(&worst, &average);
     FILE*          f     = fopen(RESULTS_FILE, "a");
     if (f != nullptr) {
-        fprintf(f, "game %d: %s, first picture %u ms, %u pictures in %u s, psram lowest %u, internal lowest %u\n",
+        fprintf(f, "game %d: %s, first picture %u ms, %u pictures in %u s, %u s of it waited, sound block %u us average, %d us worst, "
+                "psram lowest %u, internal lowest %u\n",
                 s_index, s_game, first, total, (now - first) / 1000,
+                (unsigned)(tanmatsu_waited_ms() / 1000), (unsigned)average, (int)worst,
                 (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM),
                 (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
         fclose(f);

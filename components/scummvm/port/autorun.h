@@ -18,7 +18,9 @@
 // each one the app starts again with the next game, also when a game crashed,
 // hung or stopped with an error; after the last it goes back to the badge's
 // launcher. Each game n has its own log-<n>.txt, and results.txt gets a line
-// for each: time to the first picture, pictures a second, lowest free memory.
+// for each: time to the first picture, pictures shown, how long
+// the engine waited for its next picture (what it has left), time that the
+// mixer takes for a sound block of 23.2 ms, lowest free memory.
 //
 // tools/autorun_pc.py plays the same file on a PC.
 #pragma once

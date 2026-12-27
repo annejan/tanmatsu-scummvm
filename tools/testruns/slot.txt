@@ -1,0 +1,187 @@
+game /scummvm/sky
+12000 nop
+1000 key ESC
+8000 shot sky-2
+5000 nop
+0 quit
+game /scummvm/anotherworld
+12000 nop
+8000 nop
+8000 nop
+1000 key RETURN
+5000 nop
+5000 shot anotherworld-a5
+500 down UP
+1500 up UP
+300 nop
+500 down LEFT
+2000 up LEFT
+300 shot anotherworld-a7
+500 down RIGHT
+2000 up RIGHT
+300 nop
+0 quit
+game /scummvm/eob1
+10000 key ESC
+4000 key ESC
+2000 key DOWN
+500 key RETURN
+3000 nop
+800 move 25 75
+300 click
+1200 key RETURN
+1200 key RETURN
+1200 key RETURN
+1200 key RETURN
+1200 nop
+400 key k
+1200 key a
+300 key b
+300 key c
+500 key RETURN
+1500 nop
+800 move 85 75
+300 click
+1200 key RETURN
+1200 key RETURN
+1200 key RETURN
+1200 key RETURN
+1200 nop
+400 key k
+1200 key a
+300 key b
+300 key d
+500 key RETURN
+1500 nop
+800 move 25 140
+300 click
+1200 key RETURN
+1200 key RETURN
+1200 key RETURN
+1200 key RETURN
+1200 nop
+400 key k
+1200 key a
+300 key b
+300 key e
+500 key RETURN
+1500 nop
+800 move 85 140
+300 click
+1200 key RETURN
+1200 key RETURN
+1200 key RETURN
+1200 key RETURN
+1200 nop
+400 key k
+1200 key a
+300 key b
+300 key f
+500 key RETURN
+1500 nop
+1000 key p
+5000 shot eob1-d1
+3000 key RETURN
+3000 nop
+500 key LEFT
+800 nop
+500 key RIGHT
+500 key HOME
+800 nop
+500 key UP
+500 key UP
+800 shot eob1-e3
+0 quit
+game /scummvm/ultima4
+15000 key ESC
+2000 key ESC
+6000 key ESC
+4000 key i
+3000 key i
+1000 key a
+500 key RETURN
+1000 key m
+2500 shot ultima4-m
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+2500 key SPACE
+500 shot ultima4-n
+0 quit
+game /scummvm/ultima8
+14000 key ESC
+3000 key ESC
+4000 key a
+500 key RETURN
+5000 nop
+500 key ESC
+5000 nop
+500 key ESC
+5000 shot ultima8-b2
+0 quit
+game /scummvm-test/ihnm
+9000 key ESC
+4000 key ESC
+4000 key ESC
+4000 move 150 360
+300 click
+4000 shot ihnm-b1
+6000 nop
+3000 key ESC
+3000 nop
+3000 move 300 200
+200 click
+8000 shot ihnm-b4
+0 quit
+game /scummvm-test/lba
+6000 down ESC
+150 up ESC
+3000 down ESC
+150 up ESC
+3000 down ESC
+150 up ESC
+3000 down RETURN
+150 up RETURN
+3000 nop
+1000 down a
+150 up a
+500 down RETURN
+150 up RETURN
+6000 shot lba-c2
+2000 down ESC
+150 up ESC
+4000 nop
+2000 down ESC
+150 up ESC
+4000 nop
+2000 down UP
+1500 up UP
+200 nop
+3000 shot lba-c6
+0 quit
+game /scummvm/qfg4
+15000 key ESC
+4000 key ESC
+4000 move 180 58
+500 click
+4000 move 80 100
+500 click
+5000 move 100 187
+500 click
+1500 key a
+500 key b
+500 key RETURN
+1500 shot qfg4-a3
+500 move 20 187
+500 click
+3000 move 163 113
+500 click
+4000 nop
+7000 nop
+500 key ESC
+7000 nop
+500 key ESC
+7000 shot qfg4-b2
+0 quit

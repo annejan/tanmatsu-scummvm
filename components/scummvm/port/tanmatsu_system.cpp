@@ -129,6 +129,16 @@ void OSystem_Tanmatsu::initBackend() {
     BaseBackend::initBackend();
 }
 
+#ifndef SCUMMVM_RELEASE
+// How long ScummVM's task slept in delayMillis(). Engines sleep there until
+// their next picture is due: the share of the time says how much is left.
+static volatile uint32_t s_waited_ms = 0;
+
+uint32_t tanmatsu_waited_ms() {
+    return s_waited_ms;
+}
+#endif
+
 void OSystem_Tanmatsu::delayMillis(uint msecs) {
     // The FreeRTOS tick can be longer than what is asked: never sleep 0
     // ticks for a non-zero delay, which would spin.
@@ -136,7 +146,16 @@ void OSystem_Tanmatsu::delayMillis(uint msecs) {
     if (ticks == 0 && msecs > 0) {
         ticks = 1;
     }
+#ifndef SCUMMVM_RELEASE
+    const int64_t start = esp_timer_get_time();
     vTaskDelay(ticks);
+    static uint32_t rest_us = 0;  // only ScummVM's own task gets here
+    rest_us    += (uint32_t)(esp_timer_get_time() - start);
+    s_waited_ms = s_waited_ms + rest_us / 1000;
+    rest_us    %= 1000;
+#else
+    vTaskDelay(ticks);
+#endif
 }
 
 void OSystem_Tanmatsu::getTimeAndDate(TimeDate& td, bool skipRecord) const {
@@ -187,8 +206,22 @@ void OSystem_Tanmatsu::quit() {
     tanmatsu_back_to_launcher();
 }
 
+// The engine's last error text (logMessage()), for fatalError().
+static char s_error[400];
+
 void OSystem_Tanmatsu::fatalError() {
-    ESP_LOGE(TAG, "Fatal error");
+    if (s_error[0] == 0) {
+        snprintf(s_error, sizeof(s_error), "(the engine gave no text)");
+    }
+    static char text[sizeof(s_error) + 120];
+    snprintf(text, sizeof(text),
+             "The game stopped with an error\n\n%s\n\nThis text is in " SCUMMVM_FOLDER "/error.txt on the SD card.",
+             s_error);
+    scummvm_tanmatsu_fatal(text);
+}
+
+extern "C" void scummvm_tanmatsu_fatal(const char* message) {
+    ESP_LOGE(TAG, "%s", message);
     s_stopping = true;
     // The message must not be covered by a picture still on its way, nor
     // cut short by the stall watch while it waits for a key.
@@ -197,13 +230,15 @@ void OSystem_Tanmatsu::fatalError() {
     // be mixed while the message waits for a key.
     audio_stop();
     crashlog_pause(true);
-#ifdef SCUMMVM_TEST
-    if (autorun_game() != nullptr) {
-        tanmatsu_back_to_launcher();  // nobody is there to press a key
+    // A release build keeps no log: error.txt is the only trace of a stop
+    // that nobody watched.
+    FILE* file = fopen(SCUMMVM_DIR "/error.txt", "w");
+    if (file != nullptr) {
+        fprintf(file, "%s\n", message);
+        fclose(file);
     }
-#endif
     if (s_fatal != nullptr) {
-        s_fatal("ScummVM stopped with an error.\n\nThe log is in " SCUMMVM_FOLDER " on the SD card.");
+        s_fatal(message);
     }
     tanmatsu_back_to_launcher();
 }
@@ -214,6 +249,10 @@ void OSystem_Tanmatsu::logMessage(LogMessageType::Type type, const char* message
     fputs(message, out);
     if (type == LogMessageType::kError) {
         fflush(out);
+        snprintf(s_error, sizeof(s_error), "%s", message);
+        for (size_t n = strlen(s_error); n > 0 && (s_error[n - 1] == '\n' || s_error[n - 1] == '!'); n--) {
+            s_error[n - 1] = 0;  // ScummVM adds "!" and a new line
+        }
 #ifndef SCUMMVM_RELEASE
         sdlog_printf("ScummVM error: %s", message);
         sdlog_flush();
@@ -242,23 +281,37 @@ static const char* const* s_argv = nullptr;
 // many small allocations, and a late panel refresh shows light blue
 // (found by tanmatsu-fallout).
 static void heartbeat_task(void* arg) {
+    uint32_t waited_before = 0;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(5000));
         profiler_flush();
+        const uint32_t waited = tanmatsu_waited_ms();
         ESP_LOGI(TAG, "heartbeat: internal %u free (%u lowest), psram %u free (%u lowest), mixer worst %ld us, "
-                 "%lu pictures",
+                 "%lu pictures, waited %lu ms",
                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
                  (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
                  (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM), (long)tanmatsu_mixer_worst_us(),
-                 (unsigned long)tanmatsu_frames_shown());
+                 (unsigned long)tanmatsu_frames_shown(), (unsigned long)(waited - waited_before));
+        waited_before = waited;
     }
 }
 #endif
 
 #ifdef DYNAMIC_MODULES
-void tanmatsu_add_plugin_provider();  // tanmatsu_plugins.cpp
+// tanmatsu_plugins.cpp
+void           tanmatsu_add_plugin_provider();
+extern "C" uint8_t scummvm_plugin_area[];
 #endif
+
+extern "C" void* scummvm_tanmatsu_screen_memory(size_t size) {
+#ifdef DYNAMIC_MODULES
+    static_assert(SCUMMVM_PLUGIN_AREA_KB * 1024 >= 2 * 800 * 480 * 2, "two pictures of the panel fit");
+    return size <= SCUMMVM_PLUGIN_AREA_KB * 1024 ? scummvm_plugin_area : nullptr;
+#else
+    return heap_caps_aligned_alloc(128, size, MALLOC_CAP_SPIRAM);  // never freed: once at the start
+#endif
+}
 
 static void main_task(void* arg) {
 #ifndef SCUMMVM_RELEASE

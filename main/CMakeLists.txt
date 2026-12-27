@@ -3,7 +3,9 @@ idf_component_register(
 		"main.c"
 	PRIV_REQUIRES
 		esp_app_format
+		esp_hal_wdt
 		esp_lcd
+		esp_rom
 		fatfs
 		nvs_flash
 		badge-bsp
