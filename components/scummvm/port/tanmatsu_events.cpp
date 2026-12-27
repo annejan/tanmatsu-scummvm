@@ -225,6 +225,7 @@ void TanmatsuEvents::pumpKeyboard() {
                     audio_set_headphones(in.args_action.state);
                 } else if (in.args_action.type == BSP_INPUT_ACTION_TYPE_POWER_BUTTON && in.args_action.state) {
                     // A short press: the menu, as the purple diamond.
+                    ESP_LOGI(TAG, "Power button: ScummVM's menu");
                     Common::Event event;
                     event.type = Common::EVENT_MAINMENU;
                     _queue.push(event);

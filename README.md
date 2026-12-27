@@ -88,8 +88,9 @@ Tested on the badge:
 
 The engines that are new in 0.8.0 ran on the badge by script: the script
 pressed the keys and clicked, and the owner of the badge watched and
-listened. After that the owner played some of the new games by hand for
-about ten minutes. No game was played to its end. "Idle" is the part of the
+listened. After that the owner played Eye of the Beholder 1 and 2, Another
+World and the demo of Little Big Adventure by hand, for a few minutes each.
+No game was played to its end. "Idle" is the part of the
 run in which the game waited for its next picture or for a key: what the
 badge has left.
 
@@ -102,11 +103,13 @@ badge has left.
 | Quest for Glory 4 | CD (Steam) | Opening with music, making a hero, first cave | 79% |
 | I Have No Mouth, and I Must Scream | Demo | Walking, looking, with speech | 39% |
 | Little Big Adventure | Demo | Menu, intro, first room | 8%, it loads for 23 of the 61 seconds |
+| Little Big Adventure | Full game (Steam, see below) | Opening film, menu with the CD music, new game, walking in the first room | It loads for 14 seconds before the menu and 14 before the game |
 
-Not in that run: Eye of the Beholder 2, The Savage Empire and Martian Dreams
-(these start and play their opening in the PC version), the full versions of
-I Have No Mouth and Little Big Adventure, and the other games of the new
-engines, such as Kyrandia, Lands of Lore, Ultima VI and Crusader.
+Not tried on the badge: The Savage Empire and Martian Dreams (these start and
+play their opening in the PC version), the full version of I Have No Mouth,
+and the other games of the new engines, such as Kyrandia, Lands of Lore,
+Ultima VI and Crusader. Saving and loading in Little Big Adventure is tried
+in the PC version only.
 
 ### What is not there (yet)
 
@@ -210,6 +213,28 @@ for f in audio/track*.ogg; do
     ffmpeg -i "$f" -ar 22050 -c:a adpcm_ima_wav "$(basename "${f%.ogg}").wav"
 done
 ```
+
+### Little Big Adventure
+
+Twinsen's Little Big Adventure Classic (Steam) holds the game more than
+once. The version to use is the one from 1994, in `DotEmu/original`, with
+the films of the new edition. The MP3 music of the new edition does not
+play in this build: the nine CD tracks become WAV files, and the other
+music comes from `MIDI_MI.HQR`. In the folder of the Steam game, with
+ffmpeg:
+
+```
+mkdir -p lba/fla lba/vox
+cp DotEmu/original/*.HQR lba/
+cp DotEmu/original/VOX/EN_* lba/vox/
+cp Common/Fla/* lba/fla/
+for f in Common/Music/*.mp3; do
+    ffmpeg -i "$f" -map_metadata -1 -ar 22050 -c:a adpcm_ima_wav "lba/$(basename "${f%.mp3}").wav"
+done
+```
+
+Copy the folder `lba` (165 MB) to `/scummvm` on the card. Leave the
+`.EXE` files out: with them ScummVM finds the same game twice.
 
 ### Discworld
 
