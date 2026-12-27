@@ -72,6 +72,9 @@ def main():
         f = line.split()
         if len(f) == 3 and f[2] in ("__plugin_file_end", "__plugin_end"):
             symbols[f[2]] = int(f[0], 16)
+        elif len(f) == 2 and f[0] in "Uwv":
+            # A weak symbol that the app did not keep: 0 in the plugin, a jump to nowhere.
+            sys.exit(f"link_plugin: {f[1]} is not in the app")
     # objcopy stops at the last byte of data, but the loader reads up to
     # __plugin_file_end, which is aligned past it: pad to that.
     file_end = symbols["__plugin_file_end"] - area

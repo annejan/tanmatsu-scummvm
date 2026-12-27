@@ -8,7 +8,7 @@ keyboard, pointer, USB mouse and files.
 
 The engines are plugins: files next to the app on the SD card, which
 the app loads when a game starts (see [Engines as plugins](#engines-as-plugins)).
-There are twenty-three:
+There are twenty-five:
 
 | Plugin | Games |
 |---|---|
@@ -33,6 +33,8 @@ There are twenty-three:
 | `zvision.plg` | Zork Nemesis and Zork: Grand Inquisitor. |
 | `kyra.plg` | Eye of the Beholder 1 and 2, The Legend of Kyrandia 1 to 3, Lands of Lore. |
 | `ultima.plg` | Ultima IV, VI and VIII, The Savage Empire, Martian Dreams. Also Crusader: No Remorse and No Regret. |
+| `saga.plg` | I Have No Mouth, and I Must Scream; Inherit the Earth. |
+| `twine.plg` | Little Big Adventure. |
 | `awe.plg` | Another World (Out of This World), the DOS and Amiga versions. Not the 15th and 20th Anniversary Editions: ScummVM draws those with OpenGL only. |
 
 Some engines need a data file of ScummVM's next to the game:
@@ -96,10 +98,9 @@ Tested on the badge:
   games**: they need PNG, JPEG, Lua or video libraries that the build
   leaves out.
 - **Other ScummVM engines**: not built yet, for example
-  `sword1` and `sword2` (Broken Sword), `gob` (Gobliiins), `saga` (I Have
-  No Mouth, and I Must Scream) and `twine` (Little Big Adventure). Each
-  one is a plugin of its own, but its detection goes into the app, which
-  has 1 of its 50 pages free.
+  `sword1` and `sword2` (Broken Sword) and `gob` (Gobliiins). Each one is
+  a plugin of its own, but its detection goes into the app, and that is
+  almost full (see [The size limit](#the-size-limit)).
 - **Left out of ScummVM itself**, for room and speed: the anti-aliased
   GUI themes, the help text, two of the three OPL emulators (only
   DOSBox's), the scalers and OpenGL.
@@ -141,6 +142,7 @@ The app makes these files and folders in `/scummvm`:
 - `engines/`: the engine plugins, when they are not next to the app.
 - `saves/`: saved games.
 - `scummvm.ini`: ScummVM's settings.
+- `error.txt`: what the last game said that stopped with an error.
 - `log.txt`, `log.old.txt`, `stdout.txt`: logs of a debug build.
 
 ### The classic games in the Special Editions and Remastered
@@ -230,7 +232,7 @@ Controls
 A USB mouse works too.
 
 Some games walk with the arrow keys: Eye of the Beholder, Ultima IV and VI,
-The Savage Empire and Martian Dreams. In those the arrows are arrow keys,
+The Savage Empire, Martian Dreams and Another World. In those the arrows are arrow keys,
 and Alt with an arrow moves the pointer. In every other game Alt with an
 arrow is the arrow key.
 
@@ -289,10 +291,13 @@ of the three OPL emulators, the scalers and the video codecs.
 ### Engines as plugins
 
 Now the app holds only ScummVM's core, the detection of every engine and
-the backend: 3121 KB in a release build. Each engine is a file
+the backend: 3080 KB in a release build. Each engine is a file
 `<engine>.plg`. When a game starts, the app reads its engine into a fixed
 4 MB area of PSRAM, at `0x48000000`, and runs it from there. ScummVM
-keeps one engine in memory at a time, so one area is enough.
+keeps one engine in memory at a time, so one area is enough. Files of
+ScummVM's core that only one engine uses (film decoders, synths of one
+platform) are in that engine's plugin, not in the app: `core_only_*` in
+`components/scummvm/CMakeLists.txt`.
 
 A plugin is linked to run at the address of that area, against the
 app's own symbols (`--just-symbols`). So loading it is a copy, a cache
@@ -319,6 +324,8 @@ the licence of every other file, and `LICENSES/` has the texts.
 | `port/display.c` (from tanmatsu-lara) | MIT |
 | `port/audio.c`, `port/sdlog.c` (from tanmatsu-duke3d) | BSD-2-Clause |
 | `port/crashlog.c`, `port/usb_mouse.c` | GPL-3.0-or-later |
+| `port/port_screen.h` (the start and error screens, from tanmatsu-grim) | MIT |
+| `port/port_font.h` (unscii-16 by [Viznut](http://viznut.fi/unscii/)) | CC0-1.0 |
 | `components/badge_hid` | Unlicense OR CC0-1.0 (Espressif), MIT (chegewara's drivers) |
 | The plugin loader (`port/tanmatsu_plugins.cpp`, `components/scummvm/plugin/`) | GPL-3.0-or-later |
 | `tools/pak.py`, `tools/xwb2tracks.py` | GPL-3.0-or-later |

@@ -62,7 +62,7 @@ endif()
 # has Beneath a Steel Sky only unless asked for more.
 option(SCUMMVM_PLUGINS "Build the engines as plugins for the SD card" ON)
 if(SCUMMVM_PLUGINS)
-    set(engines_default "sky;scumm;scumm-7-8;he;agi;sci;sci32;agos;cge;cge2;draci;drascula;dreamweb;got;griffon;hugo;lure;made;parallaction;queen;teenagent;tinsel;zvision;kyra;lol;eob;ultima;ultima4;ultima6;ultima8;awe")
+    set(engines_default "sky;scumm;scumm-7-8;he;agi;sci;sci32;agos;cge;cge2;draci;drascula;dreamweb;got;griffon;hugo;lure;made;parallaction;queen;teenagent;tinsel;zvision;kyra;lol;eob;ultima;ultima4;ultima6;ultima8;awe;saga;ihnm;twine")
 elseif(SCUMMVM_RELEASE)
     set(engines_default "sky;scumm")
 else()
@@ -280,6 +280,26 @@ if(NOT cmdline_copy IN_LIST upstream_srcs)
     message(FATAL_ERROR "ScummVM: base/commandLine.cpp is not in the build any more")
 endif()
 
+# The engine of a game is a file here, and a player can have none, or one of
+# another version of the app: say so in ScummVM's message.
+set(error_src ${S}/common/error.cpp)
+set(error_copy ${CMAKE_CURRENT_BINARY_DIR}/patched/common/error.cpp)
+set(error_old "Could not find suitable engine plugin")
+file(READ ${error_src} error_text)
+string(FIND "${error_text}" "${error_old}" at)
+if(at EQUAL -1)
+    message(FATAL_ERROR "ScummVM: common/error.cpp has no '${error_old}' any more")
+endif()
+string(REPLACE "${error_old}" "The engine file (.plg) of this game is missing, or it belongs to another version of the app"
+    error_text "${error_text}")
+file(WRITE ${error_copy}.new "${error_text}")
+configure_file(${error_copy}.new ${error_copy} COPYONLY)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${error_src})
+list(TRANSFORM upstream_srcs REPLACE "^${error_src}$" "${error_copy}")
+if(NOT error_copy IN_LIST upstream_srcs)
+    message(FATAL_ERROR "ScummVM: common/error.cpp is not in the build any more")
+endif()
+
 # Small changes to engine sources, in copies: the submodule stays unchanged.
 # A change whose text is gone upstream stops the build.
 set(plugin_patched "")
@@ -306,6 +326,33 @@ patch_plugin_source(engines/ultima/nuvie/metaengine.cpp "gameId == \"savageempir
 # panel they start in their original 320x200, as Ultima VI's plain version
 # does. "video/screen_width" and the like in scummvm.ini still change it.
 patch_plugin_source(engines/ultima/nuvie/conf/configuration.cpp "if (isEnhanced)" "if (isEnhanced && gameId == GAME_ULTIMA6)")
+
+# Files of ScummVM's core that only one engine uses: they are compiled into
+# its plugin, not into the app, which has no room for them (about 105 KB).
+# Which files these are: close the symbols of the app's library from the app
+# itself and from each plugin (NOTES.md). A second engine that needs one of
+# them later does not link: name it here for that plugin too.
+set(core_only_agos audio/ym2149.cpp audio/softsynth/ym2149.cpp)
+set(core_only_kyra audio/mac/halestorm.cpp common/compression/stuffit.cpp)
+set(core_only_sci graphics/larryScale.cpp video/qt_decoder.cpp video/qtvr_decoder.cpp)
+set(core_only_scumm video/bink_decoder.cpp)
+if(SCUMMVM_PLUGINS)
+    foreach(name agos kyra sci scumm)
+        if(NOT name IN_LIST SCUMMVM_ENGINES)
+            continue()
+        endif()
+        set(core_only_srcs_${name} "")
+        foreach(rel ${core_only_${name}})
+            # Not every configuration has every file (Bink needs SCUMMVM_HIGHRES).
+            if(${S}/${rel} IN_LIST upstream_srcs)
+                list(REMOVE_ITEM upstream_srcs ${S}/${rel})
+                list(APPEND core_only_srcs_${name} ${S}/${rel})
+            elseif(NOT EXISTS ${S}/${rel})
+                message(FATAL_ERROR "ScummVM: ${rel} is gone: see core_only_${name}")
+            endif()
+        endforeach()
+    endforeach()
+endif()
 
 # The plugins and their sources. An object that the main program has
 # already (the SCUMM engine's file layer, which its detection uses too) is
@@ -445,6 +492,12 @@ if(scummvm_plugins)
                 COMPILE_OPTIONS "${scummvm_opts};-w;-O2")
             target_sources(svm_plugin_${name} PRIVATE ${S}/image/codecs/indeo3.cpp ${S}/video/coktel_decoder.cpp)
             target_compile_definitions(svm_plugin_${name} PRIVATE USE_INDEO3)
+        endif()
+        if(core_only_srcs_${name})
+            # Not in the app's list any more, so they need the options here.
+            set_source_files_properties(${core_only_srcs_${name}} PROPERTIES
+                COMPILE_OPTIONS "${scummvm_opts};-w;-O2")
+            target_sources(svm_plugin_${name} PRIVATE ${core_only_srcs_${name}})
         endif()
         list(APPEND plugin_targets svm_plugin_${name})
     endforeach()
