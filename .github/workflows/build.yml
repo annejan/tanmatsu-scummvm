@@ -57,6 +57,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           merge-multiple: true
@@ -64,6 +65,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # The notes are the version's own part of CHANGELOG.md.
+          awk -v v="${GITHUB_REF_NAME#v}" '/^## /{p = ($2 == v); next} p' CHANGELOG.md > notes.md
           gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --generate-notes
+            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --generate-notes --notes-file notes.md
           gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber scummvm-*.bin scummvm-*-engines.zip
