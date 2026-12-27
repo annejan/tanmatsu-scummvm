@@ -115,11 +115,10 @@ game /scummvm/ultima8
 3000 key ESC
 4000 key a
 500 key RETURN
-5000 nop
+5000 shot ultima8-1
 500 key ESC
-5000 nop
-500 key ESC
-5000 shot ultima8-b2
+5000 shot ultima8-2
+8000 nop
 0 quit
 game /scummvm-test/ihnm
 9000 key ESC

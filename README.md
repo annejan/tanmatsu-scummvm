@@ -86,6 +86,28 @@ Tested on the badge:
 | Zork: Grand Inquisitor | GOG (DVD version) | Plays, with the videos, speech and music. Save and load work. |
 | Putt-Putt Goes to the Moon, Travels Through Time, Enters the Race | Putt-Putt Games for ScummVM (US) | Play, with speech. |
 
+The engines that are new in 0.8.0 ran on the badge by script: the script
+pressed the keys and clicked, and the owner of the badge watched and
+listened. After that the owner played some of the new games by hand for
+about ten minutes. No game was played to its end. "Idle" is the part of the
+run in which the game waited for its next picture or for a key: what the
+badge has left.
+
+| Game | Version | Seen in the run | Idle |
+|---|---|---|---|
+| Another World | Amiga (GOG) | Intro film, with sound | 77% |
+| Eye of the Beholder | GOG | Making a party, first steps in the dungeon | 77% |
+| Ultima IV | GOG, EGA pictures | The opening, up to the circle of stones | 84% |
+| Ultima VIII | GOG | First scene, with sound | 15% |
+| Quest for Glory 4 | CD (Steam) | Opening with music, making a hero, first cave | 79% |
+| I Have No Mouth, and I Must Scream | Demo | Walking, looking, with speech | 39% |
+| Little Big Adventure | Demo | Menu, intro, first room | 4%, it loads for 82 of the 120 seconds |
+
+Not in that run: Eye of the Beholder 2, The Savage Empire and Martian Dreams
+(these start and play their opening in the PC version), the full versions of
+I Have No Mouth and Little Big Adventure, and the other games of the new
+engines, such as Kyrandia, Lands of Lore, Ultima VI and Crusader.
+
 ### What is not there (yet)
 
 - **Compressed sound**: MP3, Ogg Vorbis and FLAC, as in the `.so3`,
@@ -224,7 +246,7 @@ Controls
 | Left space bar | Left mouse button |
 | Right space bar | Right mouse button |
 | Middle space bar | Space |
-| Purple diamond (F6) | ScummVM's menu: save, load, options, quit |
+| Purple diamond (F6), or a short press of the power button | ScummVM's menu: save, load, options, quit |
 | F1 to F5, Esc, Enter, Backspace, Tab | Same as on a PC keyboard |
 | Letters, numbers | Typed text, for example names of saved games |
 | Volume keys | Volume |
@@ -232,9 +254,9 @@ Controls
 A USB mouse works too.
 
 Some games walk with the arrow keys: Eye of the Beholder, Ultima IV and VI,
-The Savage Empire, Martian Dreams and Another World. In those the arrows are arrow keys,
-and Alt with an arrow moves the pointer. In every other game Alt with an
-arrow is the arrow key.
+The Savage Empire, Martian Dreams, Another World and Little Big Adventure.
+In those the arrows are arrow keys, and Alt with an arrow moves the pointer.
+In every other game Alt with an arrow is the arrow key.
 
 Eye of the Beholder turns with Home and Page Up on a PC. On the badge the
 red cross (F1) turns left and the orange triangle (F2) turns right; the

@@ -1,0 +1,16 @@
+game /scummvm/puttmoon
+12000 key ESC
+4000 key ESC
+6000 shot puttmoon-1
+1000 move 160 100
+300 click
+5000 shot puttmoon-2
+0 quit
+game /scummvm/simon1
+12000 key ESC
+4000 key ESC
+6000 shot simon1-1
+1000 move 200 100
+300 click
+5000 shot simon1-2
+0 quit
