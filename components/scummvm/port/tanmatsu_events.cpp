@@ -112,7 +112,7 @@ static const ScancodeKey kScancodeKeys[] = {
 
 // Games that walk or steer with the arrow keys, by ScummVM's game id: the
 // start of it, so that "ultima4" is "ultima4_enh" too.
-static const char* const kArrowKeyGames[] = {"eob", "ultima4", "ultima6", "thesavageempire", "martiandreams", "anotherworld"};
+static const char* const kArrowKeyGames[] = {"eob", "ultima4", "ultima6", "thesavageempire", "martiandreams", "anotherworld", "lba"};
 
 // Only while the game itself is on the screen: in ScummVM's launcher and
 // menus the arrows always move the pointer.
@@ -223,6 +223,11 @@ void TanmatsuEvents::pumpKeyboard() {
             case INPUT_EVENT_TYPE_ACTION:
                 if (in.args_action.type == BSP_INPUT_ACTION_TYPE_AUDIO_JACK) {
                     audio_set_headphones(in.args_action.state);
+                } else if (in.args_action.type == BSP_INPUT_ACTION_TYPE_POWER_BUTTON && in.args_action.state) {
+                    // A short press: the menu, as the purple diamond.
+                    Common::Event event;
+                    event.type = Common::EVENT_MAINMENU;
+                    _queue.push(event);
                 }
                 break;
             default:

@@ -256,6 +256,25 @@ static bool game_folders_changed(void) {
     return true;
 }
 
+// The BSP's task that asks the keyboard processor for the keys and the power
+// button has priority 0. It reads which keys are down, not what happened, so
+// when a game keeps both cores busy it gets no time and a short press is lost
+// (tanmatsu-unreal ee11535). Above ScummVM (5) and its timers (6), below the
+// picture (8) and the sound (10, 11). It sleeps until the processor has news.
+#define KEYBOARD_TASK_PRIORITY 7
+
+static bool raise_keyboard_task(void) {
+    // FreeRTOS keeps the name cut to configMAX_TASK_NAME_LEN.
+    char name[configMAX_TASK_NAME_LEN];
+    strlcpy(name, "Tanmatsu coprocessor interrupt task", sizeof(name));
+    TaskHandle_t task = xTaskGetHandle(name);
+    if (task == NULL) {
+        return false;
+    }
+    vTaskPrioritySet(task, KEYBOARD_TASK_PRIORITY);
+    return true;
+}
+
 // What the start screen says, for the half minute that a search can take.
 static const char start_text[] =
     "ScummVM\n\n"
@@ -263,6 +282,7 @@ static const char start_text[] =
     "Left space bar     left mouse button\n"
     "Right space bar    right mouse button\n"
     "Purple diamond     menu: save, load, options, quit\n"
+    "Power button       the same menu\n"
     "\n"
     "A USB mouse works too.\n"
     "\n"
@@ -293,6 +313,9 @@ void app_main(void) {
         ESP_LOGE(TAG, "Failed to initialize BSP: %s", esp_err_to_name(res));
         return;
     }
+
+    const bool keyboard_task = raise_keyboard_task();
+    (void)keyboard_task;  // a release build has no log
 
     // The C6 radio shares the SD card's SDMMC controller: with it on, SD
     // reads hang for up to a minute. ScummVM has no use for it.
@@ -347,6 +370,7 @@ void app_main(void) {
     if (watchdog != 0) {
         ESP_LOGW(TAG, "The bootloader's watchdog was still on: switched off after %d tries", watchdog);
     }
+    ESP_LOGI(TAG, "Keyboard task: %s", keyboard_task ? "found and raised" : "NOT FOUND, its priority stays 0");
     // A crash early in start-up must not take its own report with it: write
     // the previous one now, and get it onto the card.
     crashlog_report();
