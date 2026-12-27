@@ -1,0 +1,26 @@
+game /scummvm-test/lba
+6000 down ESC
+150 up ESC
+3000 down ESC
+150 up ESC
+3000 down ESC
+150 up ESC
+3000 down RETURN
+150 up RETURN
+3000 nop
+1000 down a
+150 up a
+500 down RETURN
+150 up RETURN
+6000 shot lba-c2
+2000 down ESC
+150 up ESC
+4000 nop
+2000 down ESC
+150 up ESC
+4000 nop
+2000 down UP
+1500 up UP
+200 nop
+3000 shot lba-c6
+0 quit

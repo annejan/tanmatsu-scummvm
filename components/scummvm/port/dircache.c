@@ -22,6 +22,10 @@
 // and the next fopen() of the same path for reading gets it back, at its
 // start. Any write closes the kept handles. After tanmatsu-fallout
 // (components/fallout_port/port/fo_tanmatsu.cpp, dat_files).
+//
+// A small file is kept when it is opened twice in a row. Little Big Adventure
+// opens its archive twice for every entry it loads, 18 ms each time: 2200
+// opens were 41 of the 82 seconds of its two long loads.
 
 #include "dircache.h"
 
@@ -49,8 +53,9 @@
 #define PREFIX     "/sd/"
 
 // Kept read handles: the mount allows 24 open files (main/main.c).
-#define KEPT_FILES    4
-// Smaller files open fast enough: fast seek has few clusters to map.
+#define KEPT_FILES    6
+// Smaller files open faster (fast seek has few clusters to map): they are
+// kept only when an engine opens one again and again.
 #define KEPT_MIN_SIZE (1024 * 1024)
 // A debug build logs every fopen() that takes longer than this.
 #define SLOW_OPEN_US  5000
@@ -91,6 +96,7 @@ typedef struct {
 
 static kept_file_t       kept[KEPT_FILES];
 static uint32_t          kept_tick;
+static char              last_opened[256];  // for reading, under kept_lock
 static SemaphoreHandle_t kept_lock;
 static StaticSemaphore_t kept_lock_buffer;
 
@@ -288,14 +294,20 @@ static FILE* kept_reuse(const char* path) {
     return found;
 }
 
-// Keeps a new handle of a big file at its fclose(), in a free slot or in
-// the slot of the oldest idle one.
+// Keeps a new handle at its fclose(), of a big file or of one that was also
+// the last one opened, in a free slot or in the slot of the oldest idle one.
 static void kept_add(FILE* f, const char* path) {
     struct stat st;
-    if (strlen(path) >= sizeof(kept[0].path) || fstat(fileno(f), &st) != 0 || st.st_size < KEPT_MIN_SIZE) {
+    if (strlen(path) >= sizeof(kept[0].path) || fstat(fileno(f), &st) != 0) {
         return;
     }
     kept_take();
+    const bool again = strcmp(path, last_opened) == 0;
+    strcpy(last_opened, path);
+    if (st.st_size < KEPT_MIN_SIZE && !again) {
+        kept_give();
+        return;
+    }
     kept_file_t* slot = NULL;
     for (int i = 0; i < KEPT_FILES; i++) {
         if (kept[i].file == NULL) {
