@@ -103,13 +103,12 @@ badge has left.
 | Quest for Glory 4 | CD (Steam) | Opening with music, making a hero, first cave | 79% |
 | I Have No Mouth, and I Must Scream | Demo | Walking, looking, with speech | 39% |
 | Little Big Adventure | Demo | Menu, intro, first room | 8%, it loads for 23 of the 61 seconds |
-| Little Big Adventure | Full game (Steam, see below) | Opening film, menu with the CD music, new game, walking in the first room | It loads for 14 seconds before the menu and 14 before the game |
+| Little Big Adventure | Full game (Steam, see below) | Opening film, menu with the CD music, new game, walking in the first room, saving and loading | It loads for 14 seconds before the menu and 14 before the game |
 
 Not tried on the badge: The Savage Empire and Martian Dreams (these start and
 play their opening in the PC version), the full version of I Have No Mouth,
 and the other games of the new engines, such as Kyrandia, Lands of Lore,
-Ultima VI and Crusader. Saving and loading in Little Big Adventure is tried
-in the PC version only.
+Ultima VI and Crusader.
 
 ### What is not there (yet)
 
