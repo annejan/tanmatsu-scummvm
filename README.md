@@ -101,7 +101,7 @@ badge has left.
 | Ultima VIII | GOG | First scene, with sound | 15% |
 | Quest for Glory 4 | CD (Steam) | Opening with music, making a hero, first cave | 79% |
 | I Have No Mouth, and I Must Scream | Demo | Walking, looking, with speech | 39% |
-| Little Big Adventure | Demo | Menu, intro, first room | 4%, it loads for 82 of the 120 seconds |
+| Little Big Adventure | Demo | Menu, intro, first room | 8%, it loads for 23 of the 61 seconds |
 
 Not in that run: Eye of the Beholder 2, The Savage Empire and Martian Dreams
 (these start and play their opening in the PC version), the full versions of

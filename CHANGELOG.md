@@ -38,7 +38,7 @@ Also new:
   diamond does.
 - Keys also work while a game keeps the badge busy: the task that reads them
   now goes before the game.
-- A file that a game opens again and again stays open. Little Big Adventure
-  opened its files about 2200 times in its two long loads, now about 80.
+- A file that a game opens again and again stays open: the two loads of Little
+  Big Adventure (its demo) take 9 and 14 seconds, not 38 and 43.
 - The watchdog of the bootloader is switched off at the start, should it
   still be on, and the app never erases the settings of the launcher.
