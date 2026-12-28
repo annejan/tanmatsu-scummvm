@@ -59,11 +59,12 @@ uint32_t tanmatsu_frames_shown(void);
 
 /// The longest mixer call since the last time this was asked, in µs.
 int32_t tanmatsu_mixer_worst_us(void);
-#ifndef SCUMMVM_RELEASE
+#if !defined(SCUMMVM_RELEASE) || defined(SCUMMVM_TEST)
 uint32_t tanmatsu_waited_ms();  // slept in delayMillis(), since the start
 #endif
 #ifdef SCUMMVM_TEST
 void tanmatsu_mixer_run(int32_t* worst_us, uint32_t* average_us);  // since the start
+void tanmatsu_mixer_heard(int* peak, uint32_t* ms);                // loudest sample, time that was not silent
 #endif
 
 // ---- Picture (tanmatsu_graphics.cpp) ----

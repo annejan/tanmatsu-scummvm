@@ -24,6 +24,15 @@ static volatile int32_t s_worst_us = 0;
 // For a test run's results: the same over the whole run, and the average.
 static volatile int32_t  s_run_worst_us = 0;
 static volatile uint32_t s_run_us = 0, s_run_calls = 0;
+// Was there anything to hear: the loudest sample, and the frames in blocks
+// that were not silent.
+static volatile int      s_run_peak = 0;
+static volatile uint32_t s_run_loud = 0;
+
+void tanmatsu_mixer_heard(int* peak, uint32_t* ms) {
+    *peak = s_run_peak;
+    *ms   = (uint32_t)((uint64_t)s_run_loud * 1000 / AUDIO_SAMPLE_RATE);
+}
 
 void tanmatsu_mixer_run(int32_t* worst_us, uint32_t* average_us) {
     *worst_us   = s_run_worst_us;
@@ -55,6 +64,17 @@ static void fill(int16_t* samples, int frames) {
     }
     s_run_us    = s_run_us + (uint32_t)took;
     s_run_calls = s_run_calls + 1;
+    int peak    = 0;
+    for (int i = 0; i < frames * 2; i++) {
+        const int level = samples[i] < 0 ? -samples[i] : samples[i];
+        peak            = level > peak ? level : peak;
+    }
+    if (peak > s_run_peak) {
+        s_run_peak = peak;
+    }
+    if (peak > 100) {
+        s_run_loud = s_run_loud + (uint32_t)frames;
+    }
 #endif
 }
 

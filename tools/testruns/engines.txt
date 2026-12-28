@@ -1,0 +1,104 @@
+# One game for each engine that no test build of 0.8.0 had before, and SCUMM 7
+# and 8 (The Dig, Curse of Monkey Island). The games are those of an installed
+# ScummVM.
+game /scummvm/dig
+9000 key ESC
+4000 key ESC
+4000 key ESC
+9000 shot dig-1
+6000 move 200 120
+300 click
+4000 shot dig-2
+0 quit
+game /scummvm/cmi
+9000 key ESC
+5000 key ESC
+6000 shot cmi-1
+1000 move 330 105
+500 click
+6000 key ESC
+4000 key ESC
+9000 shot cmi-2
+500 quit
+game /scummvm/nemesis
+9000 key ESC
+3000 key ESC
+3000 key ESC
+9000 shot nemesis
+500 quit
+game /scummvm/rtz
+9000 key ESC
+4000 key ESC
+9000 shot rtz
+500 quit
+game /scummvm/discworld
+9000 key ESC
+4000 key ESC
+4000 key ESC
+9000 shot discworld
+500 quit
+game /scummvm/dreamweb
+9000 key ESC
+4000 key ESC
+9000 shot dreamweb
+500 quit
+game /scummvm/drascula
+9000 key ESC
+4000 key ESC
+9000 shot drascula
+500 quit
+game /scummvm/queen
+9000 key ESC
+4000 key ESC
+9000 shot queen
+500 quit
+game /scummvm/lure
+9000 key ESC
+4000 move 100 100
+9000 shot lure
+500 quit
+game /scummvm/teenagent
+9000 key ESC
+4000 key ESC
+9000 shot teenagent
+500 quit
+game /scummvm/nippon
+9000 key ESC
+4000 key ESC
+9000 shot nippon
+500 quit
+game /scummvm/draci
+9000 key ESC
+4000 key ESC
+9000 shot draci
+500 quit
+game /scummvm/soltys
+9000 key ESC
+4000 key ESC
+9000 shot soltys
+500 quit
+game /scummvm/sfinx
+9000 key ESC
+4000 key ESC
+9000 shot sfinx
+500 quit
+game /scummvm/got
+9000 key RETURN
+4000 key RETURN
+9000 shot got
+500 quit
+game /scummvm/griffon
+9000 key RETURN
+4000 key RETURN
+9000 shot griffon
+500 quit
+game /scummvm/hugo1
+9000 key RETURN
+4000 key RETURN
+9000 shot hugo1
+500 quit
+game /scummvm/sq1
+9000 key RETURN
+4000 key RETURN
+9000 shot sq1
+500 quit

@@ -20,7 +20,8 @@
 // launcher. Each game n has its own log-<n>.txt, and results.txt gets a line
 // for each: time to the first picture, pictures shown, how long
 // the engine waited for its next picture (what it has left), time that the
-// mixer takes for a sound block of 23.2 ms, lowest free memory.
+// mixer takes for a sound block of 23.2 ms, how long there was sound and how
+// loud (of 32767), lowest free memory.
 //
 // tools/autorun_pc.py plays the same file on a PC.
 #pragma once

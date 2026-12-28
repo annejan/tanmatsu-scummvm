@@ -53,12 +53,15 @@ static void save_result() {
     int32_t        worst = 0;
     uint32_t       average = 0;
     tanmatsu_mixer_run(&worst, &average);
+    int      peak  = 0;
+    uint32_t heard = 0;
+    tanmatsu_mixer_heard(&peak, &heard);
     FILE*          f     = fopen(RESULTS_FILE, "a");
     if (f != nullptr) {
         fprintf(f, "game %d: %s, first picture %u ms, %u pictures in %u s, %u s of it waited, sound block %u us average, %d us worst, "
-                "psram lowest %u, internal lowest %u\n",
+                "sound for %u ms, peak %d, psram lowest %u, internal lowest %u\n",
                 s_index, s_game, first, total, (now - first) / 1000,
-                (unsigned)(tanmatsu_waited_ms() / 1000), (unsigned)average, (int)worst,
+                (unsigned)(tanmatsu_waited_ms() / 1000), (unsigned)average, (int)worst, (unsigned)heard, peak,
                 (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM),
                 (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
         fclose(f);

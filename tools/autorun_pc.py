@@ -42,7 +42,9 @@ def main():
         f.write("[scummvm]\nenable_unsupported_game_warning=false\n")
     gw, gh = map(int, a.size.split("x"))
 
-    xvfb = subprocess.Popen(["Xvfb", a.display, "-screen", "0", f"{SCREEN_W}x{SCREEN_H}x24", "-nolisten", "tcp"],
+    # -noreset: without it the pointer goes back to the middle when xdotool,
+    # the only client so far, leaves.
+    xvfb = subprocess.Popen(["Xvfb", a.display, "-screen", "0", f"{SCREEN_W}x{SCREEN_H}x24", "-nolisten", "tcp", "-noreset"],
                             stderr=subprocess.DEVNULL)
     game = None
     try:
@@ -55,13 +57,14 @@ def main():
                    XDG_CONFIG_HOME=out + "/home", XDG_DATA_HOME=out + "/home")
         env.pop("WAYLAND_DISPLAY", None)
         cmd = [os.path.abspath(a.scummvm), f"--config={out}/home/scummvm.ini", f"--savepath={out}/home/saves",
-               f"--path={os.path.abspath(a.game_dir)}", "--auto-detect", "--gfx-mode=surfacesdl", "--no-fullscreen", "--stretch-mode=stretch", *a.opt]
+               f"--path={os.path.abspath(a.game_dir)}", "--auto-detect", "--gfx-mode=opengl", "--no-fullscreen", "--stretch-mode=stretch", *a.opt]
         if a.data:
             cmd.insert(1, f"--extrapath={os.path.abspath(a.data)}")
         if a.preload:
             env["LD_PRELOAD"] = os.path.abspath(a.preload)
-        # The pointer waits outside the window: ScummVM's SDL backend stops
-        # when it is inside before the game has set a cursor.
+        # OpenGL (Mesa's, in software): the surfacesdl mode often stops at the
+        # start with "SDL_BlitSurface failed", before a game has a cursor.
+        # The pointer waits outside the window.
         subprocess.run(["xdotool", "mousemove", str(SCREEN_W - 1), str(SCREEN_H - 1)],
                        env=dict(os.environ, DISPLAY=a.display), check=False)
         log = open(out + "/log.txt", "w")

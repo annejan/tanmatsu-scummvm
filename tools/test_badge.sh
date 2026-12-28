@@ -7,7 +7,9 @@
 #
 #   tools/test_badge.sh upload                the plugins, then the app
 #   tools/test_badge.sh script autorun.txt    another script, and no old results
-#   tools/test_badge.sh fetch out/            results.txt, the logs, the pictures
+#   tools/test_badge.sh script none           no script: the app opens its list
+#   tools/test_badge.sh fetch out/ [script]   results.txt, the logs, the pictures
+#                                             (only those of that script)
 #   tools/test_badge.sh remove                the app from AppFS
 #
 # The badge has to be in BadgeLink mode, and claimed when others share it.
@@ -64,8 +66,9 @@ upload)
     ;;
 script)
     make_dir "$dir"
-    put "$2" "$dir/autorun.txt"
-    for f in autorun.next results.txt; do
+    old="autorun.next results.txt"
+    if [ "$2" = none ]; then old="autorun.next autorun.txt"; else put "$2" "$dir/autorun.txt"; fi
+    for f in $old; do
         if [ -n "$(size_on_badge "$dir/$f")" ]; then bl fs delete "$dir/$f"; fi
     done
     ;;
@@ -73,6 +76,10 @@ fetch)
     mkdir -p "$2"
     bl fs list "$dir" | grep -oE '(results|log-[0-9]+|stdout-[0-9]+)\.txt|shot-[A-Za-z0-9_-]+\.565' | sort -u |
         while read -r f; do
+            if [ -n "${3:-}" ] && [[ $f == shot-* ]]; then
+                name=${f#shot-}
+                grep -q "shot ${name%.565}\$" "$3" || continue
+            fi
             rm -f "$2/$f"
             bl fs download "$dir/$f" "$2/$f" </dev/null >/dev/null && echo "$f"
         done
@@ -83,7 +90,7 @@ remove)
     bl appfs delete "$slug"
     ;;
 *)
-    sed -n '6,15p' "$0"
+    sed -n '6,18p' "$0"
     exit 1
     ;;
 esac

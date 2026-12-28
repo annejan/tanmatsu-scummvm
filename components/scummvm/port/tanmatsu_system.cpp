@@ -129,7 +129,7 @@ void OSystem_Tanmatsu::initBackend() {
     BaseBackend::initBackend();
 }
 
-#ifndef SCUMMVM_RELEASE
+#if !defined(SCUMMVM_RELEASE) || defined(SCUMMVM_TEST)
 // How long ScummVM's task slept in delayMillis(). Engines sleep there until
 // their next picture is due: the share of the time says how much is left.
 static volatile uint32_t s_waited_ms = 0;
@@ -146,7 +146,7 @@ void OSystem_Tanmatsu::delayMillis(uint msecs) {
     if (ticks == 0 && msecs > 0) {
         ticks = 1;
     }
-#ifndef SCUMMVM_RELEASE
+#if !defined(SCUMMVM_RELEASE) || defined(SCUMMVM_TEST)
     const int64_t start = esp_timer_get_time();
     vTaskDelay(ticks);
     static uint32_t rest_us = 0;  // only ScummVM's own task gets here
