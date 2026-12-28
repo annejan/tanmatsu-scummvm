@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include "audio.h"
 #include "bsp/device.h"
 #include "bsp/display.h"
 #include "bsp/input.h"
@@ -404,7 +405,10 @@ void app_main(void) {
     static const char* argv_launcher[] = {"scummvm", NULL};
 #ifdef SCUMMVM_TEST
     const char* test_game = autorun_game();
-    if (test_game != NULL) {
+    if (test_game != NULL || autorun_over()) {
+        audio_set_silent();
+    }
+    if (test_game != NULL && strcmp(test_game, "list") != 0) {
         static char        path[96];
         static const char* argv_test[] = {"scummvm", path, "--auto-detect", NULL};
         // A full path is on the card, such as a game of the installed ScummVM.

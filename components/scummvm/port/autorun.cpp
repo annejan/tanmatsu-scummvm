@@ -15,6 +15,7 @@
 
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_system.h"
 #include "esp_timer.h"
 #include "tanmatsu_backend.h"
 
@@ -129,6 +130,17 @@ static void load() {
         return;
     }
     save_state("running");
+    // A game that hangs must not hold up the others: 60 s more than its steps.
+    uint64_t run_ms = 60000;
+    for (int i = 0; i < s_count; i++) {
+        run_ms += s_steps[i].wait_ms;
+    }
+    esp_timer_handle_t            timer = nullptr;
+    const esp_timer_create_args_t late  = {
+         .callback = [](void*) { esp_restart(); }, .arg = nullptr, .dispatch_method = ESP_TIMER_TASK, .name = "autorun", .skip_unhandled_events = false};
+    if (esp_timer_create(&late, &timer) == ESP_OK) {
+        esp_timer_start_once(timer, run_ms * 1000);
+    }
     ESP_LOGI(TAG, "game %d of %d: %s, %d steps", s_index + 1, s_games, s_game, s_count);
 }
 

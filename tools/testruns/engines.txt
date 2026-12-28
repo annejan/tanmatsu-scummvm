@@ -102,3 +102,6 @@ game /scummvm/sq1
 4000 key RETURN
 9000 shot sq1
 500 quit
+game list
+9000 shot list
+500 quit

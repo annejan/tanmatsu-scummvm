@@ -24,6 +24,12 @@ void      audio_stop(void);
 void audio_set_volume(int percent);
 int  audio_get_volume(void);
 
+#ifdef SCUMMVM_TEST
+/// Before audio_start(): no sound for the whole run, whatever the volume.
+/// For scripted runs, which can come at night.
+void audio_set_silent(void);
+#endif
+
 // With no headphones in, the speaker plays only one of the codec's two
 // channels: the output is then mixed to mono and sent on both. The event
 // pump (port/tanmatsu_events.cpp) reports the audio jack here.

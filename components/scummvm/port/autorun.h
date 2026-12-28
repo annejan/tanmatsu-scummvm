@@ -6,6 +6,7 @@
 //
 //   game eob1            the folder in /scummvm-test: ScummVM starts it
 //                        (or /scummvm/eob1: from the root of the card)
+//   game list            no game: ScummVM's own list, as after a normal start
 //   3000 key RETURN      3000 ms after the line before: press and release
 //   500 key a            a character
 //   200 down UP          press and hold, until "up UP"
@@ -17,11 +18,13 @@
 // A file can hold several games, each from its "game" line to the next. After
 // each one the app starts again with the next game, also when a game crashed,
 // hung or stopped with an error; after the last it goes back to the badge's
-// launcher. Each game n has its own log-<n>.txt, and results.txt gets a line
+// launcher. A game that is not done 60 s after its steps counts as hung. Each game n has its own log-<n>.txt, and results.txt gets a line
 // for each: time to the first picture, pictures shown, how long
 // the engine waited for its next picture (what it has left), time that the
 // mixer takes for a sound block of 23.2 ms, how long there was sound and how
 // loud (of 32767), lowest free memory.
+//
+// A scripted run makes no sound: the figures are taken before the codec.
 //
 // tools/autorun_pc.py plays the same file on a PC.
 #pragma once

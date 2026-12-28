@@ -42,6 +42,16 @@ static volatile bool     running      = false;
 static int               volume       = 100;
 // Stereo until the jack says otherwise (audio_set_headphones()).
 static volatile bool     headphones   = true;
+#ifdef SCUMMVM_TEST
+static bool              silent       = false;
+
+void audio_set_silent(void) {
+    silent = true;
+    volume = 0;
+}
+#else
+#define silent false
+#endif
 
 // In internal RAM, so the output path never competes with the renderer for PSRAM.
 static int16_t ring[AUDIO_BLOCKS][AUDIO_BLOCK_FRAMES * 2];
@@ -54,7 +64,9 @@ static void mix_task_entry(void* arg) {
             continue;
         }
         fill_cb(ring[next], AUDIO_BLOCK_FRAMES);
-        if (!headphones) {
+        if (silent) {
+            memset(ring[next], 0, sizeof(ring[0]));
+        } else if (!headphones) {
             // The speaker plays one channel (tanmatsu-esp32ami 03fb1d1): give
             // it both, so that a sound panned to the other side is not lost.
             int16_t* frame = ring[next];
@@ -85,7 +97,7 @@ static void out_task_entry(void* arg) {
             if (res == ESP_ERR_INVALID_STATE) {
                 // Something disabled the channel under us; bring it back.
                 if (i2s_channel_enable(i2s_handle) == ESP_OK) {
-                    bsp_audio_set_amplifier(true);
+                    bsp_audio_set_amplifier(!silent);
                 }
                 vTaskDelay(1);  // at least one tick; pdMS_TO_TICKS(2) is 0 at 100 Hz
             } else if (res != ESP_OK && written == 0) {
@@ -128,7 +140,7 @@ esp_err_t audio_start(audio_fill_cb_t fill) {
     }
 
     audio_set_volume(volume);
-    bsp_audio_set_amplifier(true);
+    bsp_audio_set_amplifier(!silent);
     bool jack = true;
     if (bsp_input_read_action(BSP_INPUT_ACTION_TYPE_AUDIO_JACK, &jack) == ESP_OK) {
         audio_set_headphones(jack);
@@ -172,6 +184,7 @@ void audio_stop(void) {
 void audio_set_volume(int percent) {
     if (percent < 0) percent = 0;
     if (percent > 100) percent = 100;
+    if (silent) percent = 0;
     volume        = percent;
     esp_err_t res = bsp_audio_set_volume((float)percent);
     if (res != ESP_OK) {
