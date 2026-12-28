@@ -14,6 +14,9 @@
 
 #include "bsp/audio.h"
 #include "bsp/input.h"
+#ifdef SCUMMVM_TEST
+#include "bsp/tanmatsu.h"
+#endif
 #include "driver/i2s_common.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -48,6 +51,17 @@ static bool              silent       = false;
 void audio_set_silent(void) {
     silent = true;
     volume = 0;
+}
+
+void audio_read_back(int* volume_percent, int* amplifier) {
+    float                         percent = 0;
+    bool                          on      = false;
+    tanmatsu_coprocessor_handle_t handle  = NULL;
+    *volume_percent = bsp_audio_get_volume(&percent) == ESP_OK ? (int)(percent + 0.99f) : -1;
+    *amplifier      = bsp_tanmatsu_coprocessor_get_handle(&handle) == ESP_OK &&
+                         tanmatsu_coprocessor_get_amplifier_enable(handle, &on) == ESP_OK
+                          ? on
+                          : -1;
 }
 #else
 #define silent false

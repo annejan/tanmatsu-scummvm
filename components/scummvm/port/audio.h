@@ -28,6 +28,8 @@ int  audio_get_volume(void);
 /// Before audio_start(): no sound for the whole run, whatever the volume.
 /// For scripted runs, which can come at night.
 void audio_set_silent(void);
+/// What the codec and the coprocessor themselves say; -1 when they do not.
+void audio_read_back(int* volume_percent, int* amplifier);
 #endif
 
 // With no headphones in, the speaker plays only one of the codec's two
