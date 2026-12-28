@@ -86,13 +86,14 @@ Tested on the badge:
 | Zork: Grand Inquisitor | GOG (DVD version) | Plays, with the videos, speech and music. Save and load work. |
 | Putt-Putt Goes to the Moon, Travels Through Time, Enters the Race | Putt-Putt Games for ScummVM (US) | Play, with speech. |
 
-The engines that are new in 0.8.0 ran on the badge by script: the script
-pressed the keys and clicked, and the owner of the badge watched and
-listened. After that the owner played Eye of the Beholder 1 and 2, Another
-World and the demo of Little Big Adventure by hand, for a few minutes each.
-No game was played to its end. "Idle" is the part of the
-run in which the game waited for its next picture or for a key: what the
-badge has left.
+The engines that are new in 0.8.0 ran on the badge by script, which pressed
+the keys and clicked. The owner of the badge watched and listened to all of
+these runs but that of the full Little Big Adventure, which was judged by
+its log and its pictures. The owner also played Eye of the Beholder 1 and 2,
+Another World and the demo of Little Big Adventure by hand, from half a
+minute to four minutes each, with a USB mouse too. No game was played to
+its end. "Idle" is the part of the run in which the game waited for its next
+picture or for a key: what the badge has left.
 
 | Game | Version | Seen in the run | Idle |
 |---|---|---|---|
@@ -100,10 +101,10 @@ badge has left.
 | Eye of the Beholder | GOG | Making a party, first steps in the dungeon | 77% |
 | Ultima IV | GOG, EGA pictures | The opening, up to the circle of stones | 84% |
 | Ultima VIII | GOG | First scene, with sound | 15% |
-| Quest for Glory 4 | CD (Steam) | Opening with music, making a hero, first cave | 79% |
+| Quest for Glory 4 | CD (Steam) | Opening with music and voices, making a hero, first cave | 79% |
 | I Have No Mouth, and I Must Scream | Demo | Walking, looking, with speech | 39% |
 | Little Big Adventure | Demo | Menu, intro, first room | 8%, it loads for 23 of the 61 seconds |
-| Little Big Adventure | Full game (Steam, see below) | Opening film, menu with the CD music, new game, walking in the first room, saving and loading | It loads for 14 seconds before the menu and 14 before the game |
+| Little Big Adventure | Full game (Steam, see below) | Opening film, menu, new game, walking in the first room, saving and loading | 7%, it loads for 28 of the 132 seconds |
 
 Not tried on the badge: The Savage Empire and Martian Dreams (these start and
 play their opening in the PC version), the full version of I Have No Mouth,

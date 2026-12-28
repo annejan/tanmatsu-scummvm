@@ -3,7 +3,7 @@
 The versions before 0.8.0 are in the messages of their commits and on the
 [releases page](https://github.com/annejan/tanmatsu-scummvm/releases).
 
-## 0.8.0 (not released)
+## 0.8.0
 
 New games, each engine in a file of its own:
 
@@ -23,8 +23,9 @@ Eye of the Beholder, Lands of Lore and Kyrandia need ScummVM's `kyra.dat` in
 
 Also new:
 
-- In games that walk with the arrow keys (Eye of the Beholder, the Ultimas,
-  Another World, Little Big Adventure), the arrows are arrow keys, and Alt with an arrow moves the
+- In games that walk with the arrow keys (Eye of the Beholder, Ultima IV and
+  VI, The Savage Empire, Martian Dreams, Another World, Little Big
+  Adventure), the arrows are arrow keys, and Alt with an arrow moves the
   pointer.
 - The start screen shows the keys. An error shows the engine's own text and
   writes it to `/scummvm/error.txt`.
