@@ -2,7 +2,7 @@
 # the voice at the first text page (rec-voice.raw, trace-0.txt), then the
 # power button, short and long, and leaving by ScummVM's own menu. The last
 # line should never run.
-sound 60
+sound 100
 game list
 6000 shot p-list
 500 move 265 230
