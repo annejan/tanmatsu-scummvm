@@ -47,6 +47,14 @@ jobs:
           path: |
             scummvm-${{ matrix.device }}.bin
             scummvm-${{ matrix.device }}-engines.zip
+      # The ELF files of this build: a crash address of the release can only
+      # be read with them. Not a part of the release.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: symbols-${{ matrix.device }}
+          path: |
+            build/${{ matrix.device }}-release/application.elf
+            build/${{ matrix.device }}-release/plugins/*.elf
 
   # A tag like v0.1.0 makes a GitHub release with the app and the engines
   # attached.
@@ -60,6 +68,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
+          pattern: scummvm-*
           merge-multiple: true
       - name: Attach the files to the release
         env:
