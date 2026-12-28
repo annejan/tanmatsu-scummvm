@@ -1,0 +1,43 @@
+# The full Little Big Adventure, started from ScummVM's list as a player does:
+# the voice at the first text page (rec-voice.raw, trace-0.txt), then the
+# power button, short and long, and leaving by ScummVM's own menu. The last
+# line should never run.
+sound 60
+game list
+6000 shot p-list
+500 move 265 230
+300 click
+20000 move 0 0
+3000 down ESC
+150 up ESC
+1500 down ESC
+150 up ESC
+3000 down ESC
+150 up ESC
+3000 down RETURN
+250 up RETURN
+3000 down a
+150 up a
+200 rec 50
+500 down RETURN
+250 up RETURN
+5000 shot p-text1
+15000 shot p-text2
+30000 recsave voice
+2000 down ESC
+150 up ESC
+24000 shot p-game
+1000 power 1
+120 power 0
+2000 shot p-menu
+500 key p
+2000 shot p-resumed
+500 down UP
+1200 up UP
+1000 shot p-walked
+1000 power 1
+3500 power 0
+1500 shot p-menu2
+500 key q
+10000 shot p-not-left
+500 quit

@@ -405,8 +405,14 @@ void app_main(void) {
     static const char* argv_launcher[] = {"scummvm", NULL};
 #ifdef SCUMMVM_TEST
     const char* test_game = autorun_game();
-    if (test_game != NULL || autorun_over()) {
+    if (autorun_over()) {
+        // The last game crashed or hung: nobody is there to leave the list.
+        bsp_device_restart_to_launcher();
+    }
+    if (test_game != NULL && autorun_volume() < 0) {
         audio_set_silent();
+    } else if (test_game != NULL) {
+        audio_set_volume(autorun_volume());
     }
     if (test_game != NULL && strcmp(test_game, "list") != 0) {
         static char        path[96];

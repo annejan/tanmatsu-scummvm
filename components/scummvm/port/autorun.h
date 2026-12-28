@@ -24,7 +24,18 @@
 // mixer takes for a sound block of 23.2 ms, how long there was sound and how
 // loud (of 32767), lowest free memory.
 //
-// A scripted run makes no sound: the figures are taken before the codec.
+// More steps, to look into one thing:
+//
+//   0 power 1            the power button goes down (0: up), as an event in the
+//                        BSP's own input queue
+//   0 rec 40             keeps what the mixer makes, in mono, for 40 s
+//   0 recsave voice      writes it to rec-voice.raw (44100 Hz, 16 bit)
+//
+// trace-<n>.txt then says what the game read from its voice files, when the
+// mixer had speech, and when ScummVM's menu was up.
+//
+// A scripted run makes no sound: the figures are taken before the codec. With
+// a line "sound 60" before the first game it does, at that volume.
 //
 // tools/autorun_pc.py plays the same file on a PC.
 #pragma once

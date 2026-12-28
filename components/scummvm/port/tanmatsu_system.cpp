@@ -179,6 +179,9 @@ void tanmatsu_back_to_launcher() {
     display_present_wait();
     audio_stop();
     ESP_LOGI(TAG, "Restarting to the launcher");
+#ifdef SCUMMVM_TEST
+    autorun_leaving();
+#endif
 #ifndef SCUMMVM_RELEASE
     sdlog_stop();
 #endif

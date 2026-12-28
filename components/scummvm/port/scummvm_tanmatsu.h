@@ -62,6 +62,14 @@ int autorun_index(void);
 bool autorun_over(void);
 /// The app should start again for the next game, not go to the launcher.
 bool autorun_more(void);
+/// The volume of the run's "sound" line, or -1: silent.
+int autorun_volume(void);
+/// A line for trace-<n>.txt, with the time. Kept in memory until the game
+/// ends or its script writes a recording.
+void autorun_trace(const char* format, ...) __attribute__((format(printf, 1, 2)));
+/// The app goes back to the launcher: the result of a run that was not
+/// ended by its script, and the trace.
+void autorun_leaving(void);
 #endif
 
 #ifdef __cplusplus

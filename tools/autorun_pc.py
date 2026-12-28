@@ -88,7 +88,7 @@ def main():
 
         for line in open(a.script):
             f = line.split(None, 2)
-            if not f or f[0] in ("game",) or f[0].startswith("#"):
+            if not f or not f[0].isdigit():
                 continue
             time.sleep(int(f[0]) / 1000)
             what, arg = f[1], f[2].strip() if len(f) > 2 else ""
@@ -98,6 +98,8 @@ def main():
             if what in ("key", "down", "up"):
                 name = KEYS.get(arg, arg)
                 x({"key": "key", "down": "keydown", "up": "keyup"}[what], name)
+            elif what == "power" and arg == "1":
+                x("key", "ctrl+F5")  # ScummVM's menu, as the power button on the badge
             elif what == "move":
                 mx, my = map(int, arg.split())
                 x("mousemove", str(mx), str(my))

@@ -64,6 +64,8 @@ uint32_t tanmatsu_waited_ms();  // slept in delayMillis(), since the start
 #endif
 #ifdef SCUMMVM_TEST
 void tanmatsu_mixer_run(int32_t* worst_us, uint32_t* average_us);  // since the start
+bool tanmatsu_mixer_record(int seconds);                           // keep the mixer's output, in mono
+const int16_t* tanmatsu_mixer_recorded(size_t* samples);           // what there is of it
 void tanmatsu_mixer_heard(int* peak, uint32_t* ms);                // loudest sample, time that was not silent
 #endif
 

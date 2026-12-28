@@ -11,6 +11,7 @@
 #include <string.h>
 #include "audio.h"
 #include "audio/mixer_intern.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 
@@ -28,6 +29,24 @@ static volatile uint32_t s_run_us = 0, s_run_calls = 0;
 // that were not silent.
 static volatile int      s_run_peak = 0;
 static volatile uint32_t s_run_loud = 0;
+
+// A recording of the output, before the codec's volume.
+static int16_t* volatile s_rec     = nullptr;
+static size_t            s_recSize = 0;
+static volatile size_t   s_recLen  = 0;
+
+bool tanmatsu_mixer_record(int seconds) {
+    if (s_rec == nullptr && seconds > 0) {
+        s_recSize = (size_t)seconds * AUDIO_SAMPLE_RATE;
+        s_rec     = (int16_t*)heap_caps_malloc(s_recSize * sizeof(int16_t), MALLOC_CAP_SPIRAM);
+    }
+    return s_rec != nullptr;
+}
+
+const int16_t* tanmatsu_mixer_recorded(size_t* samples) {
+    *samples = s_recLen;
+    return s_rec;
+}
 
 void tanmatsu_mixer_heard(int* peak, uint32_t* ms) {
     *peak = s_run_peak;
@@ -68,6 +87,13 @@ static void fill(int16_t* samples, int frames) {
     for (int i = 0; i < frames * 2; i++) {
         const int level = samples[i] < 0 ? -samples[i] : samples[i];
         peak            = level > peak ? level : peak;
+    }
+    if (s_rec != nullptr) {
+        size_t at = s_recLen;
+        for (int i = 0; i < frames && at < s_recSize; i++) {
+            s_rec[at++] = (int16_t)(((int32_t)samples[2 * i] + samples[2 * i + 1]) / 2);
+        }
+        s_recLen = at;
     }
     if (peak > s_run_peak) {
         s_run_peak = peak;

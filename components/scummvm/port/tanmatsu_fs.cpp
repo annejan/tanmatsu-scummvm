@@ -22,6 +22,46 @@
 
 namespace {
 
+#ifdef SCUMMVM_TEST
+// Which bytes of a voice file a game reads, for the trace of a test run.
+class TracedStream : public Common::SeekableReadStream {
+public:
+    TracedStream(Common::SeekableReadStream* stream, const Common::String& path) : _stream(stream), _path(path) {
+        autorun_trace("%s opened", _path.c_str());
+    }
+    ~TracedStream() override {
+        report();
+        delete _stream;
+    }
+    uint32 read(void* data, uint32 size) override {
+        const int64  at = _stream->pos();
+        const uint32 n  = _stream->read(data, size);
+        if (at != _end) {
+            report();
+            _start = at;
+        }
+        _end = at + n;
+        return n;
+    }
+    bool  eos() const override { return _stream->eos(); }
+    bool  err() const override { return _stream->err(); }
+    void  clearErr() override { _stream->clearErr(); }
+    int64 pos() const override { return _stream->pos(); }
+    int64 size() const override { return _stream->size(); }
+    bool  seek(int64 offset, int whence) override { return _stream->seek(offset, whence); }
+
+private:
+    void report() {
+        if (_end > _start) {
+            autorun_trace("%s: read bytes %ld to %ld", _path.c_str(), (long)_start, (long)_end);
+        }
+    }
+    Common::SeekableReadStream* _stream;
+    Common::String              _path;
+    int64                       _start = 0, _end = 0;
+};
+#endif
+
 // Upstream's POSIX node, but its files are read through a buffer.
 class TanmatsuFilesystemNode : public POSIXFilesystemNode {
 public:
@@ -46,6 +86,11 @@ public:
         if (stream == nullptr) {
             return nullptr;
         }
+#ifdef SCUMMVM_TEST
+        if (getName().hasSuffixIgnoreCase(".vox")) {
+            stream = new TracedStream(stream, getPath());
+        }
+#endif
         return Common::wrapBufferedSeekableReadStream(stream, READ_BUFFER_SIZE, DisposeAfterUse::YES);
     }
 

@@ -10,6 +10,7 @@
 
 #ifdef SCUMMVM_TEST
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,6 +19,8 @@
 #include "esp_log.h"
 #include "esp_system.h"
 #include "esp_timer.h"
+#include "audio/mixer.h"
+#include "bsp/input.h"
 #include "tanmatsu_backend.h"
 
 static const char* TAG = "autorun";
@@ -38,6 +41,40 @@ static Step* s_steps = nullptr;
 static int   s_count = 0, s_next = 0;
 static int64_t s_due_us  = 0;
 static bool    s_started = false;
+static int     s_volume  = -1;
+static bool    s_saved   = false;
+
+// The trace, in memory: writing it at once would disturb what it is about.
+static const size_t kTraceSize = 64 * 1024;
+static char*        s_trace    = nullptr;
+static size_t       s_traceLen = 0;
+
+int autorun_volume(void) {
+    return s_volume;
+}
+
+void autorun_trace(const char* format, ...) {
+    if (s_trace == nullptr || kTraceSize - s_traceLen < 256) {
+        return;
+    }
+    s_traceLen += snprintf(s_trace + s_traceLen, 32, "%8lu ", (unsigned long)(esp_timer_get_time() / 1000));
+    va_list args;
+    va_start(args, format);
+    const int n = vsnprintf(s_trace + s_traceLen, 200, format, args);
+    va_end(args);
+    s_traceLen += n < 200 ? n : 199;
+    s_trace[s_traceLen++] = '\n';
+}
+
+static void trace_write() {
+    char path[64];
+    snprintf(path, sizeof(path), SCUMMVM_DIR "/trace-%d.txt", s_index);
+    FILE* f = s_traceLen > 0 ? fopen(path, "w") : nullptr;
+    if (f != nullptr) {
+        fwrite(s_trace, 1, s_traceLen, f);
+        fclose(f);
+    }
+}
 
 static void save_state(const char* state) {
     FILE* next = fopen(NEXT_FILE, "w");
@@ -49,6 +86,7 @@ static void save_state(const char* state) {
 
 // The line of this game in results.txt.
 static void save_result() {
+    s_saved              = true;
     const unsigned first = tanmatsu_first_picture_ms();
     const unsigned total = tanmatsu_frames_total();
     const unsigned now   = (unsigned)(esp_timer_get_time() / 1000);
@@ -112,6 +150,10 @@ static void load() {
     while (s_steps != nullptr && s_count < max && fgets(line, sizeof(line), f) != nullptr) {
         Step          s  = {};
         unsigned long ms = 0;
+        if (!strncmp(line, "sound ", 6)) {
+            s_volume = atoi(line + 6);
+            continue;
+        }
         if (!strncmp(line, "game ", 5)) {
             if (s_games++ == s_index) {
                 sscanf(line, "game %63s", s_game);
@@ -133,6 +175,7 @@ static void load() {
         return;
     }
     save_state("running");
+    s_trace = (char*)heap_caps_malloc(kTraceSize, MALLOC_CAP_SPIRAM);
     // A game that hangs must not hold up the others: 60 s more than its steps.
     uint64_t run_ms = 60000;
     for (int i = 0; i < s_count; i++) {
@@ -165,6 +208,16 @@ bool autorun_more(void) {
 const char* autorun_game(void) {
     load();
     return s_game[0] ? s_game : nullptr;
+}
+
+void autorun_leaving(void) {
+    if (s_game[0]) {
+        if (!s_saved) {
+            autorun_trace("the app leaves by itself, not by its script (step %d of %d)", s_next, s_count);
+            save_result();
+        }
+        trace_write();
+    }
 }
 
 static Common::KeyState key_of(const char* name) {
@@ -209,7 +262,23 @@ static void push_button(TanmatsuGraphicsManager* gfx, Common::Queue<Common::Even
     queue.push(e);
 }
 
+// What changed since the last time: ScummVM's menu (or another dialog of its
+// own) over the game, and speech in the mixer.
+static void trace_changes(TanmatsuGraphicsManager* gfx) {
+    static bool overlay = false, speech = false;
+    if (gfx->isOverlayVisible() != overlay) {
+        overlay = !overlay;
+        autorun_trace("ScummVM's own screen %s", overlay ? "is up" : "is gone, the game's picture is back");
+    }
+    const bool now = g_system->getMixer()->hasActiveChannelOfType(Audio::Mixer::kSpeechSoundType);
+    if (now != speech) {
+        speech = now;
+        autorun_trace("speech in the mixer %s", speech ? "starts" : "ends");
+    }
+}
+
 bool autorun_poll(TanmatsuGraphicsManager* gfx, Common::Queue<Common::Event>& queue) {
+    trace_changes(gfx);
     if (s_next >= s_count) {
         return false;
     }
@@ -226,6 +295,7 @@ bool autorun_poll(TanmatsuGraphicsManager* gfx, Common::Queue<Common::Event>& qu
         s_due_us = now + (int64_t)s_steps[s_next].wait_ms * 1000;
     }
     ESP_LOGI(TAG, "step %d: %s %s", s_next, s.cmd, s.arg);
+    autorun_trace("step %d: %s %s", s_next, s.cmd, s.arg);
     if (!strcmp(s.cmd, "key") || !strcmp(s.cmd, "down")) {
         push_key(queue, Common::EVENT_KEYDOWN, s.arg);
     }
@@ -245,6 +315,32 @@ bool autorun_poll(TanmatsuGraphicsManager* gfx, Common::Queue<Common::Event>& qu
         char path[96];
         snprintf(path, sizeof(path), SCUMMVM_DIR "/shot-%s.565", s.arg);
         gfx->saveShown(path);
+    } else if (!strcmp(s.cmd, "power")) {
+        QueueHandle_t     bsp = nullptr;
+        bsp_input_event_t event;
+        memset(&event, 0, sizeof(event));
+        event.type              = INPUT_EVENT_TYPE_ACTION;
+        event.args_action.type  = BSP_INPUT_ACTION_TYPE_POWER_BUTTON;
+        event.args_action.state = atoi(s.arg) != 0;
+        if (bsp_input_get_queue(&bsp) != ESP_OK || xQueueSend(bsp, &event, 0) != pdTRUE) {
+            autorun_trace("power: the BSP's queue did not take the event");
+        }
+    } else if (!strcmp(s.cmd, "rec")) {
+        if (!tanmatsu_mixer_record(atoi(s.arg))) {
+            autorun_trace("rec: no memory");
+        }
+    } else if (!strcmp(s.cmd, "recsave")) {
+        size_t         samples = 0;
+        const int16_t* kept    = tanmatsu_mixer_recorded(&samples);
+        char           path[96];
+        snprintf(path, sizeof(path), SCUMMVM_DIR "/rec-%s.raw", s.arg);
+        FILE* f = kept != nullptr ? fopen(path, "wb") : nullptr;
+        if (f != nullptr) {
+            const size_t written = fwrite(kept, sizeof(int16_t), samples, f);
+            fclose(f);
+            autorun_trace("%s: %u of %u samples", path, (unsigned)written, (unsigned)samples);
+        }
+        trace_write();
     } else if (!strcmp(s.cmd, "quit")) {
         ESP_LOGI(TAG, "done: psram lowest %u free, internal lowest %u free",
                  (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM),
