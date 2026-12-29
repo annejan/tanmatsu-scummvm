@@ -1,0 +1,80 @@
+# The owner's other two games of 2026-12-29, with sound: King's Quest VII, whose
+# 640x480 room says how fast the later Sierra games are (trace-<n>.txt has the
+# pictures of each step), and Crusader: No Regret.
+# It needs a card without kq7.* in /sd/scummvm-test/saves: with a saved game
+# the title has one button more, and the first clicks would miss.
+sound 15
+game /scummvm/kq7
+12000 shot kq7-title
+1000 key ESC
+8000 key ESC
+8000 shot kq7-menu
+500 move 323 256
+300 click
+8000 shot kq7-name
+500 key t
+500 key e
+500 key RETURN
+8000 shot kq7-chapter
+500 move 231 217
+300 click
+15000 shot kq7-room1
+5000 shot kq7-room2
+5000 shot kq7-room3
+1000 key ESC
+8000 move 480 290
+300 click
+10000 shot kq7-walk1
+500 move 200 300
+300 click
+5000 shot kq7-walk2
+5000 shot kq7-walk3
+500 power 1
+100 power 0
+3000 shot kq7-panel
+0 quit
+game /scummvm/kq7
+12000 key ESC
+8000 key ESC
+8000 shot kq7-again
+500 move 323 200
+300 click
+8000 move 160 75
+300 click
+1500 shot kq7-names
+500 move 140 360
+300 click
+15000 shot kq7-back
+500 move 200 300
+300 click
+6000 shot kq7-backwalk
+0 quit
+game /scummvm/regret
+12000 shot regret-film
+1000 key ESC
+5000 key ESC
+5000 shot regret-level
+500 key 1
+8000 shot regret-mail
+9000 shot regret-start
+500 key F1
+4000 key c
+800 key SPACE
+800 key SPACE
+800 key c
+500 down UP
+2000 up UP
+300 down LEFT
+1500 up LEFT
+1000 shot regret-walk
+500 key F7
+3000 key DOWN
+500 key DOWN
+1000 shot regret-list
+500 key RETURN
+7000 shot regret-loaded
+500 down UP
+1000 up UP
+500 key ESC
+2500 shot regret-menu
+0 quit

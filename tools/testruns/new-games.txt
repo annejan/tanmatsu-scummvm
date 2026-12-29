@@ -1,0 +1,160 @@
+# The owner's five games of 2026-12-29, with sound: Kyrandia 1, 2 and 3, Lands
+# of Lore, Crusader: No Remorse. Each: opening, first playable scene, an
+# action, save, load, quit.
+sound 15
+game /scummvm/kyra1
+10000 shot kyra1-film
+1000 key ESC
+6000 shot kyra1-below
+1000 key ESC
+9000 shot kyra1-home
+500 move 290 60
+300 click
+4000 shot kyra1-walk
+300 move 45 178
+300 click
+2000 move 160 83
+300 click
+2000 shot kyra1-slots
+300 move 160 65
+300 click
+1500 key t
+500 key RETURN
+3000 move 45 178
+300 click
+2000 move 160 66
+300 click
+2000 shot kyra1-list
+300 move 160 82
+300 click
+4000 shot kyra1-loaded
+300 move 45 178
+300 click
+2000 move 160 116
+300 click
+2000 shot kyra1-quit
+0 quit
+game /scummvm/kyra2
+10000 shot kyra2-film
+1000 key ESC
+8000 shot kyra2-room
+500 move 230 95
+300 click
+3000 move 45 20
+300 click
+5000 shot kyra2-walk
+300 move 38 164
+300 click
+2000 shot kyra2-menu
+300 move 160 67
+300 click
+2000 move 160 65
+300 click
+1500 key t
+500 key RETURN
+4000 shot kyra2-saved
+300 move 38 164
+300 click
+2000 move 160 50
+300 click
+2000 shot kyra2-list
+300 move 160 82
+300 click
+4000 shot kyra2-loaded
+0 quit
+game /scummvm/kyra3
+22000 shot kyra3-film
+1000 key ESC
+12000 shot kyra3-dump
+1000 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+18000 shot kyra3-quiet
+300 power 1
+100 power 0
+2500 shot kyra3-menu
+300 key s
+2500 key DOWN
+500 key DOWN
+500 key RETURN
+1000 key t
+500 key RETURN
+4000 shot kyra3-saved
+300 power 1
+100 power 0
+2500 key l
+2500 key DOWN
+500 key DOWN
+500 shot kyra3-list
+300 key RETURN
+6000 shot kyra3-loaded
+500 move 100 150
+300 click
+8000 shot kyra3-walk
+0 quit
+game /scummvm/lol
+8000 key ESC
+6000 shot lol-menu
+300 move 150 148
+300 click
+10000 shot lol-king
+500 move 170 143
+300 click
+12000 shot lol-michael
+300 move 108 187
+300 click
+10000 key ESC
+14000 shot lol-castle
+500 key UP
+1500 key UP
+1500 shot lol-walk
+500 key DOWN
+1500 move 15 189
+300 click
+2000 move 150 74
+300 click
+2000 move 150 77
+300 click
+2000 key t
+500 key RETURN
+4000 shot lol-saved
+500 move 15 189
+300 click
+2000 move 150 57
+300 click
+2000 shot lol-list
+500 move 150 77
+300 click
+6000 shot lol-loaded
+0 quit
+game /scummvm/remorse
+12000 shot remorse-film
+1000 key ESC
+5000 key ESC
+5000 shot remorse-level
+500 key 1
+8000 shot remorse-mail
+500 key ESC
+9000 shot remorse-start
+500 key c
+800 key SPACE
+800 key SPACE
+800 key c
+500 down UP
+2000 up UP
+1500 key F1
+4000 down LEFT
+1500 up LEFT
+1000 shot remorse-walk
+500 key F7
+3000 key DOWN
+500 key DOWN
+1000 shot remorse-list
+500 key RETURN
+7000 shot remorse-loaded
+500 down UP
+1000 up UP
+500 key ESC
+2500 shot remorse-menu
+0 quit

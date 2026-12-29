@@ -18,7 +18,8 @@ import sys
 import time
 
 KEYS = {"UP": "Up", "DOWN": "Down", "LEFT": "Left", "RIGHT": "Right", "HOME": "Home", "PAGEUP": "Prior",
-        "RETURN": "Return", "ESC": "Escape", "SPACE": "space", "TAB": "Tab", "F1": "F1", "F2": "F2"}
+        "RETURN": "Return", "ESC": "Escape", "SPACE": "space", "TAB": "Tab", "F1": "F1", "F2": "F2",
+        "F5": "F5", "F7": "F7"}
 SCREEN_W, SCREEN_H = 1024, 768
 
 

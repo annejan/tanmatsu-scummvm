@@ -238,6 +238,8 @@ static Common::KeyState key_of(const char* name) {
         {"TAB", Common::KEYCODE_TAB, Common::ASCII_TAB},
         {"F1", Common::KEYCODE_F1, Common::ASCII_F1},
         {"F2", Common::KEYCODE_F2, Common::ASCII_F2},
+        {"F5", Common::KEYCODE_F5, Common::ASCII_F5},
+        {"F7", Common::KEYCODE_F7, Common::ASCII_F7},
     };
     for (const auto& k : kKeys) {
         if (strcmp(k.name, name) == 0) {
@@ -295,7 +297,16 @@ bool autorun_poll(TanmatsuGraphicsManager* gfx, Common::Queue<Common::Event>& qu
         s_due_us = now + (int64_t)s_steps[s_next].wait_ms * 1000;
     }
     ESP_LOGI(TAG, "step %d: %s %s", s_next, s.cmd, s.arg);
-    autorun_trace("step %d: %s %s", s_next, s.cmd, s.arg);
+    // With the pictures since the step before and the time that the game slept:
+    // the speed of each scene, where results.txt has only that of the whole run.
+    static unsigned pictures_before = 0, waited_before = 0;
+    static int64_t  time_before = 0;
+    const unsigned  pictures = tanmatsu_frames_total(), waited = tanmatsu_waited_ms();
+    autorun_trace("step %d: %s %s (before it %u pictures in %u ms, %u ms of it waited)", s_next, s.cmd, s.arg,
+                  pictures - pictures_before, (unsigned)((now - time_before) / 1000), waited - waited_before);
+    pictures_before = pictures;
+    waited_before   = waited;
+    time_before     = now;
     if (!strcmp(s.cmd, "key") || !strcmp(s.cmd, "down")) {
         push_key(queue, Common::EVENT_KEYDOWN, s.arg);
     }
