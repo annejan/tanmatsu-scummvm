@@ -112,7 +112,9 @@ static const ScancodeKey kScancodeKeys[] = {
 
 // Games that walk or steer with the arrow keys, by ScummVM's game id: the
 // start of it, so that "ultima4" is "ultima4_enh" too.
-static const char* const kArrowKeyGames[] = {"eob", "ultima4", "ultima6", "thesavageempire", "martiandreams", "anotherworld", "lba"};
+static const char* const kArrowKeyGames[] = {"eob",           "ultima4",      "ultima6", "thesavageempire",
+                                             "martiandreams", "anotherworld", "lba",     "remorse",
+                                             "regret"};
 
 // Only while the game itself is on the screen: in ScummVM's launcher and
 // menus the arrows always move the pointer.
@@ -139,6 +141,16 @@ static Common::KeyCode game_key(Common::KeyCode key) {
         return key == Common::KEYCODE_F1 ? Common::KEYCODE_HOME : Common::KEYCODE_PAGEUP;
     }
     return key;
+}
+
+// Crusader takes Shift (run) and Ctrl (jump, roll, crouch) as keys of their
+// own, held with an arrow. KEYCODE_INVALID for every other game.
+static Common::KeyCode held_key(uint16_t scancode) {
+    static const char* const kCrusader[] = {"remorse", "regret"};
+    if (!game_is(kCrusader, ARRAYSIZE(kCrusader))) {
+        return Common::KEYCODE_INVALID;
+    }
+    return scancode == BSP_INPUT_SCANCODE_LEFTCTRL ? Common::KEYCODE_LCTRL : Common::KEYCODE_LSHIFT;
 }
 
 static byte modifiers_of(uint32_t bsp) {
@@ -182,6 +194,14 @@ void TanmatsuEvents::pumpKeyboard() {
                 }
                 if (code == BSP_INPUT_SCANCODE_LEFTALT || code == BSP_INPUT_SCANCODE_ESCAPED_RALT) {
                     _altHeld = !released;
+                    break;
+                }
+                if (code == BSP_INPUT_SCANCODE_LEFTSHIFT || code == BSP_INPUT_SCANCODE_RIGHTSHIFT ||
+                    code == BSP_INPUT_SCANCODE_LEFTCTRL) {
+                    const Common::KeyCode k = held_key(code);
+                    if (k != Common::KEYCODE_INVALID) {
+                        queueKey(released ? Common::EVENT_KEYUP : Common::EVENT_KEYDOWN, k, 0);
+                    }
                     break;
                 }
                 for (const ScancodeKey& key : kScancodeKeys) {
