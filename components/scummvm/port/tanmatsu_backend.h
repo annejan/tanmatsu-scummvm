@@ -18,6 +18,7 @@
 #include "common/queue.h"
 #include "graphics/surface.h"
 
+#include "menu_wait.h"
 #include "scummvm_tanmatsu.h"
 
 // ---- Files (tanmatsu_fs.cpp) ----
@@ -215,6 +216,7 @@ private:
 
     TanmatsuGraphicsManager*  _gfx;
     Common::Queue<Common::Event> _queue;
+    MenuWait _menu;  // ScummVM's menu was asked for
     byte   _modifiers  = 0;
     uint32 _lastPump   = 0;
     float  _speed      = 0.0f;  // of the pointer under the arrow keys, pixels per ms

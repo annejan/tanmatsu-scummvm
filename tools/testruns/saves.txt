@@ -1,0 +1,67 @@
+# Two saves by hand and their loads, about two and a half minutes: Kyrandia 3
+# from ScummVM's menu (the power button), and Crusader: No Regret with F1 as the
+# first key after the difficulty menu. In the runs of 2026-12-29 neither game
+# wrote a file. Malcolm saves at the left, walks right, and is at the left again
+# after the load. The Silencer saves with full health and is shot at after that:
+# after the load the health bar is full again.
+# It needs a card without kyra3.* and regret.* in /sd/scummvm-test/saves: with a
+# saved game Kyrandia 3 starts with its menu, not with its film.
+sound 15
+game /scummvm/kyra3
+20000 key ESC
+12000 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+4000 move 40 170
+300 click
+1000 click
+5000 shot kyra3-left
+300 power 1
+100 power 0
+2500 key s
+2500 key DOWN
+500 key DOWN
+500 shot kyra3-save
+300 key RETURN
+1000 key t
+500 key RETURN
+4000 shot kyra3-saved
+500 move 120 170
+300 click
+1000 click
+5000 shot kyra3-right
+300 power 1
+100 power 0
+2500 key l
+2500 key DOWN
+500 key DOWN
+500 shot kyra3-list
+300 key RETURN
+6000 shot kyra3-loaded
+0 quit
+game /scummvm/regret
+8000 key ESC
+5000 key ESC
+3000 key 1
+12000 shot regret-start
+500 key F1
+3000 key c
+500 down UP
+2000 up UP
+300 down LEFT
+1500 up LEFT
+3000 shot regret-walk
+500 key F7
+3000 key DOWN
+500 key DOWN
+1000 shot regret-list
+500 key RETURN
+6000 shot regret-loaded
+0 quit

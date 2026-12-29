@@ -176,9 +176,7 @@ void TanmatsuEvents::pumpKeyboard() {
                 const uint16_t code     = raw & ~BSP_INPUT_SCANCODE_RELEASE_MODIFIER;
                 if (code == BSP_INPUT_SCANCODE_F6) {
                     if (!released) {
-                        Common::Event event;
-                        event.type = Common::EVENT_MAINMENU;
-                        _queue.push(event);
+                        _menu.press(now_ms());
                     }
                     break;
                 }
@@ -229,9 +227,7 @@ void TanmatsuEvents::pumpKeyboard() {
 #ifdef SCUMMVM_TEST
                     autorun_trace("Power button: ScummVM's menu");
 #endif
-                    Common::Event event;
-                    event.type = Common::EVENT_MAINMENU;
-                    _queue.push(event);
+                    _menu.press(now_ms());
                 }
                 break;
             default:
@@ -370,6 +366,11 @@ bool TanmatsuEvents::pollEvent(Common::Event& event) {
             tanmatsu_back_to_launcher();
         }
 #endif
+    }
+    if (_menu.due(now_ms())) {
+        event      = Common::Event();
+        event.type = Common::EVENT_MAINMENU;
+        return true;
     }
     if (_queue.empty()) {
         return false;

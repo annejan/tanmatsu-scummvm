@@ -357,6 +357,10 @@ patch_plugin_source(${u8}/gfx/shape.cpp "} // End of namespace Ultima8" "#includ
 patch_plugin_source(${u8}/gfx/shape_archive.cpp "	uint32 shpsize;" "	if (_id == 1 && _format) {\n		Shape *lazy = new Shape(this, _format, _id, shapenum);\n		if (lazy->frameCount() > 0) {\n			if (_palette) lazy->setPalette(_palette);\n			_shapes[shapenum] = lazy;\n			return;\n		}\n		delete lazy;\n	}\n\n	uint32 shpsize;")
 patch_plugin_source(${u8}/ultima8.cpp "#include \"ultima/ultima8/games/game_data.h\"" "#include \"ultima/ultima8/games/game_data.h\"\n#include \"ultima/ultima8/gfx/shape.h\"")
 patch_plugin_source(${u8}/ultima8.cpp "void Ultima8Engine::paint() {" "void Ultima8Engine::paint() {\n	Shape::trimFrames();")
+# Keys: the engine chose between its own key map and the one of its menus and
+# films only after an event had come in, so the first key after a menu or a film
+# was read with the wrong map and did nothing. A moving mouse hides that on a PC.
+patch_plugin_source(${u8}/ultima8.cpp "		while (_isRunning && pollEvent(event)) {" "		Gump *modal = dynamic_cast<ModalGump *>(_desktopGump->GetFocusChild());\n		if (!modal)\n			modal = _desktopGump->FindGump<ModalGump>();\n		_eventMan->getKeymapper()->setEnabledKeymapType(modal ? Common::Keymap::kKeymapTypeGui : Common::Keymap::kKeymapTypeGame);\n		while (_isRunning && pollEvent(event)) {")
 # The same pictures in less time: port/ultima8_paint.inc.
 patch_plugin_source(${u8}/gfx/render_surface.h "	bool EndPainting();" "	bool EndPainting();\n\n	void startList();\n	void drawList();\n	void endList();")
 patch_plugin_source(${u8}/gfx/render_surface.cpp "#include \"graphics/blit.h\"" "#include \"graphics/blit.h\"\n#include \"${CMAKE_CURRENT_LIST_DIR}/port/two_cores.h\"")
