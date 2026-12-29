@@ -1,0 +1,111 @@
+# The Legend of Kyrandia 3 alone: does it save and load? In the run of
+# 2026-12-29 Malcolm's conscience still talked when the script saved, and
+# ScummVM does not save or load during a scene. Here ESC ends each line of
+# that talk first, and everything is done twice, with a walk in between, for
+# Malcolm also has little scenes of his own when he waits. Slot 1 has him at
+# the start, slot 2 at the left; he walks right before each load.
+# Then a walk through Crusader: No Remorse's first level, to compare the
+# pictures of each step with that run (trace-<n>.txt).
+# It needs a card without kyra3.* and remorse.* in /sd/scummvm-test/saves:
+# with a saved game Kyrandia 3 starts with its menu, not with its film.
+sound 15
+game /scummvm/kyra3
+22000 shot kyra3-film
+1000 key ESC
+12000 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 key ESC
+1500 shot kyra3-dump
+12000 shot kyra3-quiet
+300 power 1
+100 power 0
+2500 key s
+2500 key DOWN
+500 key DOWN
+500 shot kyra3-saves1
+300 key RETURN
+1000 key t
+500 key RETURN
+4000 key ESC
+1000 key ESC
+500 move 40 170
+300 click
+1000 click
+4000 shot kyra3-left
+300 power 1
+100 power 0
+2500 key s
+2500 key DOWN
+500 key DOWN
+500 key DOWN
+500 shot kyra3-saves2
+300 key RETURN
+1000 key t
+500 key RETURN
+4000 key ESC
+1000 key ESC
+500 move 120 170
+300 click
+1000 click
+4000 shot kyra3-right
+300 power 1
+100 power 0
+2500 key l
+2500 key DOWN
+500 key DOWN
+500 key DOWN
+500 shot kyra3-list1
+300 key RETURN
+8000 shot kyra3-loaded1
+500 key ESC
+1000 key ESC
+500 move 120 170
+300 click
+1000 click
+4000 shot kyra3-again
+300 power 1
+100 power 0
+2500 key l
+2500 key DOWN
+500 key DOWN
+500 shot kyra3-list2
+300 key RETURN
+8000 shot kyra3-loaded2
+500 key ESC
+1000 key ESC
+1000 shot kyra3-end
+0 quit
+game /scummvm/remorse
+12000 shot remorse2-film
+1000 key ESC
+5000 key ESC
+5000 shot remorse2-level
+500 key 1
+8000 shot remorse2-mail
+500 key ESC
+9000 shot remorse2-start
+500 key c
+800 key SPACE
+800 key SPACE
+800 key c
+500 down UP
+2000 up UP
+1500 key F1
+4000 down LEFT
+1500 up LEFT
+1000 shot remorse2-walk
+5000 key ESC
+3000 shot remorse2-menu
+0 quit

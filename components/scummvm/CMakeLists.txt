@@ -332,6 +332,10 @@ patch_plugin_source(engines/ultima/nuvie/metaengine.cpp "gameId == \"savageempir
 # panel they start in their original 320x200, as Ultima VI's plain version
 # does. "video/screen_width" and the like in scummvm.ini still change it.
 patch_plugin_source(engines/ultima/nuvie/conf/configuration.cpp "if (isEnhanced)" "if (isEnhanced && gameId == GAME_ULTIMA6)")
+# Kyrandia 3 reads the names in its list of files one by one, each with two
+# seeks, and each seek reads the card again: 25 s of black screen at the start.
+# The list is 90 KB: read it once.
+patch_plugin_source(engines/kyra/resource/resource.cpp "	Common::SeekableReadStream *f = createReadStream(filedata);\n\n	if (!f)\n		return false;" "	Common::SeekableReadStream *f = createReadStream(filedata);\n\n	if (!f)\n		return false;\n\n	Common::SeekableReadStream *whole = f->readStream(f->size());\n	delete f;\n	f = whole;")
 # Ultima VIII and Crusader keep every shape that they have drawn: over a few
 # levels that is more than the badge's memory. port/ultima8_shapes.inc reads
 # their frames one by one and lets old ones go. The headers' copies are found
