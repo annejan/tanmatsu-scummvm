@@ -305,7 +305,12 @@ endif()
 set(plugin_patched "")
 macro(patch_plugin_source rel old new)
     set(copy ${CMAKE_CURRENT_BINARY_DIR}/patched/${rel})
-    file(READ ${S}/${rel} text)
+    # A second change to a file goes on from the first.
+    if("${rel}" IN_LIST plugin_patched)
+        file(READ ${copy}.new text)
+    else()
+        file(READ ${S}/${rel} text)
+    endif()
     string(FIND "${text}" "${old}" at)
     if(at EQUAL -1)
         message(FATAL_ERROR "ScummVM: ${rel} has no '${old}' any more: see components/scummvm/CMakeLists.txt")
@@ -326,6 +331,27 @@ patch_plugin_source(engines/ultima/nuvie/metaengine.cpp "gameId == \"savageempir
 # panel they start in their original 320x200, as Ultima VI's plain version
 # does. "video/screen_width" and the like in scummvm.ini still change it.
 patch_plugin_source(engines/ultima/nuvie/conf/configuration.cpp "if (isEnhanced)" "if (isEnhanced && gameId == GAME_ULTIMA6)")
+# Ultima VIII and Crusader keep every shape that they have drawn: over a few
+# levels that is more than the badge's memory. port/ultima8_shapes.inc reads
+# their frames one by one and lets old ones go. The headers' copies are found
+# before the originals: see the include path of the ultima plugin below.
+set(u8 engines/ultima/ultima8)
+patch_plugin_source(${u8}/filesys/flex_file.h "	static bool isFlexFile(" "	uint8 *getPart(uint32 index, uint32 offset, uint32 size);\n\n	static bool isFlexFile(")
+patch_plugin_source(${u8}/filesys/archive.h "	uint32 getCount() const {" "	uint8 *getRawPart(uint32 index, uint32 offset, uint32 size);\n	uint32 getRawSize(uint32 index) const;\n\n	uint32 getCount() const {")
+patch_plugin_source(${u8}/filesys/archive.h "sizep = 0);\n	uint32 getRawSize(uint32 index) const;" "sizep = 0);")
+patch_plugin_source(${u8}/gfx/shape.h "class RawShapeFrame;" "class RawShapeFrame;\nclass ShapeArchive;")
+patch_plugin_source(${u8}/gfx/shape.h "	virtual ~Shape();" "	Shape(ShapeArchive *archive, const ConvertShapeFormat *format, const uint16 flexId, const uint32 shapenum);\n	virtual ~Shape();\n	static void trimFrames();")
+patch_plugin_source(${u8}/gfx/shape.h "	Common::Array<ShapeFrame *> _frames;" "	mutable Common::Array<ShapeFrame *> _frames;\n	struct LazyFrames;\n	LazyFrames *_lazy = nullptr;\n	const ShapeFrame *lazyFrame(uint32 frame) const;\n	const ShapeFrame *keepFrame(uint32 frame, const uint8 *data) const;\n	void forgetLazy();")
+patch_plugin_source(${u8}/gfx/shape.cpp "#include \"common/memstream.h\"" "#include \"ultima/ultima8/filesys/flex_file.h\"\n#include \"ultima/ultima8/gfx/shape_archive.h\"\n#include \"common/memstream.h\"")
+patch_plugin_source(${u8}/gfx/shape.cpp "Shape::~Shape() {" "Shape::~Shape() {\n	forgetLazy();")
+patch_plugin_source(${u8}/gfx/shape.cpp "		ShapeFrame *frame = _frames[i];" "		const ShapeFrame *frame = getFrame(i);\n		if (!frame)\n			continue;")
+patch_plugin_source(${u8}/gfx/shape.cpp "		return _frames[frame];" "		return _lazy ? lazyFrame(frame) : _frames[frame];")
+patch_plugin_source(${u8}/gfx/shape.cpp "} // End of namespace Ultima8" "#include \"${CMAKE_CURRENT_LIST_DIR}/port/ultima8_shapes.inc\"\n\n} // End of namespace Ultima8")
+# 1 is GameData::MAINSHAPES. An archive whose format is not known yet reads
+# one shape in upstream's way, and finds it there.
+patch_plugin_source(${u8}/gfx/shape_archive.cpp "	uint32 shpsize;" "	if (_id == 1 && _format) {\n		Shape *lazy = new Shape(this, _format, _id, shapenum);\n		if (lazy->frameCount() > 0) {\n			if (_palette) lazy->setPalette(_palette);\n			_shapes[shapenum] = lazy;\n			return;\n		}\n		delete lazy;\n	}\n\n	uint32 shpsize;")
+patch_plugin_source(${u8}/ultima8.cpp "#include \"ultima/ultima8/games/game_data.h\"" "#include \"ultima/ultima8/games/game_data.h\"\n#include \"ultima/ultima8/gfx/shape.h\"")
+patch_plugin_source(${u8}/ultima8.cpp "void Ultima8Engine::paint() {" "void Ultima8Engine::paint() {\n	Shape::trimFrames();")
 
 # Files of ScummVM's core that only one engine uses: they are compiled into
 # its plugin, not into the app, which has no room for them (about 105 KB).
@@ -467,7 +493,12 @@ if(scummvm_plugins)
     set_source_files_properties(${lua_srcs} PROPERTIES COMPILE_OPTIONS "${scummvm_opts};-w;-O2")
     foreach(name ${scummvm_plugins})
         add_library(svm_plugin_${name} STATIC EXCLUDE_FROM_ALL ${plugin_srcs_${name}})
-        set_source_files_properties(${plugin_srcs_${name}} PROPERTIES COMPILE_OPTIONS "${scummvm_opts};-w;-O2")
+        set(first_include "")
+        if(name STREQUAL "ultima")
+            # The changed headers of Ultima VIII's engine, before upstream's.
+            set(first_include "-I${CMAKE_CURRENT_BINARY_DIR}/patched/engines;")
+        endif()
+        set_source_files_properties(${plugin_srcs_${name}} PROPERTIES COMPILE_OPTIONS "${first_include}${scummvm_opts};-w;-O2")
         if(SCUMMVM_RELEASE)
             target_compile_definitions(svm_plugin_${name} PRIVATE SCUMMVM_RELEASE)
         endif()
