@@ -106,10 +106,40 @@ picture or for a key: what the badge has left.
 | Little Big Adventure | Demo | Menu, intro, first room | 8%, it loads for 23 of the 61 seconds |
 | Little Big Adventure | Full game (Steam, see below) | Opening film, menu with the CD music, new game, walking in the first room, saving and loading | 7%, it loads for 28 of the 132 seconds |
 
-Not tried on the badge: The Savage Empire and Martian Dreams (these start and
-play their opening in the PC version), the full version of I Have No Mouth,
-and the other games of the new engines, such as Kyrandia, Lands of Lore,
-Ultima VI and Crusader.
+Seven more games ran on the badge by script for 0.8.1, one to three times
+each. The pictures, the log and the times were looked at afterwards. Nobody has
+played these games by hand on the badge yet, and nobody has judged their sound:
+the log says only that music and speech were played.
+
+| Game | Version | Seen in the run | First picture | Idle | Memory left |
+|---|---|---|---|---|---|
+| The Legend of Kyrandia | CD ([GOG](https://www.gog.com/en/game/legend_of_kyrandia)) | Film, first rooms, saving and loading in the game's own menu | 10 s | 73% | 24.2 MB |
+| The Hand of Fate (Kyrandia 2) | CD ([GOG](https://www.gog.com/en/game/legend_of_kyrandia_hand_of_fate)) | Film, first room, saving and loading in the game's own menu | 9 s | 45% | 23.2 MB |
+| Malcolm's Revenge (Kyrandia 3) | CD ([GOG](https://www.gog.com/en/game/legend_of_kyrandia_malcolms_revenge)) | Film, the castle dump, a talk, saving and loading in ScummVM's menu | 17 s | 75% | 21.5 MB |
+| Lands of Lore: The Throne of Chaos | CD ([GOG](https://www.gog.com/en/game/lands_of_lore_1_2)) | Choosing a hero, the king, first steps in the castle, saving and loading | 11 s | 61% | 23.1 MB |
+| King's Quest VII | DOS 2.00b ([Steam](https://store.steampowered.com/app/10100/), King's Quest Collection) | Title, new game, the desert of chapter 1, walking; a second start with the saved game | 11 s | 3% | 17.8 MB |
+| Crusader: No Remorse | 1.21 ([GOG](https://www.gog.com/en/game/crusader_no_remorse)) | Films, first level: walking, weapon, quick save and load | 9 s | 6% | 14.8 MB |
+| Crusader: No Regret | 1.06 ([GOG](https://www.gog.com/en/game/crusader_no_regret)) | Film, first level: walking, weapon, quick save and load | 10 s | 13% | 14.6 MB |
+
+"First picture" is the time from the start of the app, which went straight to the
+game, to the game's own first picture. "Memory left" is the lowest free PSRAM of the run. King's Quest VII
+draws as fast as it can, 19 to 34 pictures a second in its rooms, so it is
+hardly ever idle. The first level of No Remorse has about 14 pictures a second,
+that of No Regret 15 to 18.
+
+Not tested:
+
+- No run of these seven games was longer than about two and a half minutes. The
+  later chapters, levels and films were not seen.
+- The scripts put their keys straight into ScummVM. Crusader's walking,
+  running, jumping and rolling from the badge's own keyboard is new in 0.8.1 and
+  was not in these runs.
+- The runs used a test build with a log. The release build of 0.8.1 has the
+  same code without it, and has not run on the badge yet.
+- On the badge not at all: The Savage Empire and Martian Dreams (these start and
+  play their opening in the PC version), the full version of I Have No Mouth,
+  Ultima VI, Inherit the Earth, and the SCI32 games other than Quest for Glory 4
+  and King's Quest VII.
 
 ### What is not there (yet)
 
@@ -236,6 +266,46 @@ done
 Copy the folder `lba` (165 MB) to `/scummvm` on the card. Leave the
 `.EXE` files out: with them ScummVM finds the same game twice.
 
+### Kyrandia and Lands of Lore
+
+From GOG, each game in a folder of its own, all with `kyra.dat` in
+`/scummvm/data`:
+
+- The Legend of Kyrandia: the files in the folder `DAT` (80 MB).
+- The Hand of Fate and Malcolm's Revenge: the `.PAK`, `.TLK`, `.FDT`, `.AUD` and
+  `.VQA` files and `WESTWOOD.001` of the game's folder (197 and 377 MB).
+- Lands of Lore: `GAME.DAT` in the game's folder is the image of the CD. Take the
+  folder `DATA` out of it. The card needs the files in `DATA` and its folder
+  `ENG`; `FRE`, `GER` and `HARDRIVE` can stay out (250 MB):
+
+```
+7z x GAME.DAT DATA
+```
+
+### King's Quest VII
+
+Steam's King's Quest Collection holds this game twice. The one that ran on the
+badge is the DOS version, in `2016_KingsQuestCollection/kq7`: copy its files and
+the folders `AVI` and `PATCHES`, without `DOSBOX` and the programs (482 MB). The
+Windows version in the folder `kq7` was not tried.
+
+### Crusader
+
+GOG's folder of each game has only a part of the files. The rest is in
+`GAME.GOG`, the image of the CD. Take four folders out of the image first, and
+then put the three of the game's folder over them:
+
+```
+mkdir remorse && cd remorse
+7z x ../GAME.GOG FLICS SOUND STATIC USECODE
+cp -r ../SOUND ../STATIC ../USECODE .
+```
+
+The order matters for No Remorse: the image has version 1.01, which ScummVM finds
+and then stops with at the start of a new game. GOG's folder has the files of
+version 1.21. Each game is about 510 MB on the card, and needs `ultima8.dat` in
+`/scummvm/data`.
+
 ### Discworld
 
 Put the files of the CD's `DISCWLD` folder in one folder (for Discworld 2,
@@ -279,13 +349,18 @@ Controls
 A USB mouse works too.
 
 Some games walk with the arrow keys: Eye of the Beholder, Ultima IV and VI,
-The Savage Empire, Martian Dreams, Another World and Little Big Adventure.
-In those the arrows are arrow keys, and Alt with an arrow moves the pointer.
+The Savage Empire, Martian Dreams, Another World, Little Big Adventure and the
+two Crusader games. In those the arrows are arrow keys, and Alt with an arrow moves the pointer.
 In every other game Alt with an arrow is the arrow key.
 
 Eye of the Beholder turns with Home and Page Up on a PC. On the badge the
 red cross (F1) turns left and the orange triangle (F2) turns right; the
 left and right arrows step sideways.
+
+In Crusader the up arrow walks, with Shift it runs, and left and right turn. Ctrl
+with the up arrow jumps, with left or right it rolls, and with the down arrow it
+crouches. C draws the weapon, the middle space bar fires, F1 is a quick save and
+F7 loads.
 
 Build and install
 -----------------
@@ -338,7 +413,7 @@ of the three OPL emulators, the scalers and the video codecs.
 ### Engines as plugins
 
 Now the app holds only ScummVM's core, the detection of every engine and
-the backend: 3080 KB in a release build. Each engine is a file
+the backend: 3082 KB in a release build. Each engine is a file
 `<engine>.plg`. When a game starts, the app reads its engine into a fixed
 4 MB area of PSRAM, at `0x48000000`, and runs it from there. ScummVM
 keeps one engine in memory at a time, so one area is enough. Files of
