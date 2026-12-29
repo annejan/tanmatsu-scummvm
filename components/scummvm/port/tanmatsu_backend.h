@@ -14,6 +14,7 @@
 #include "backends/mixer/mixer.h"
 #include "common/mutex.h"
 #include "common/events.h"
+#include "common/array.h"
 #include "common/queue.h"
 #include "graphics/surface.h"
 
@@ -100,6 +101,7 @@ public:
     void               copyRectToScreen(const void* buf, int pitch, int x, int y, int w, int h) override;
     Graphics::Surface* lockScreen() override {
         _changed = true;
+        settleScreen();
         return &_screen;
     }
     void               unlockScreen() override {}
@@ -146,7 +148,8 @@ public:
 
 private:
     void     convertGame(uint16_t* out);
-    void     drawCursor(uint16_t* out, int width, int height);
+    void     settleScreen();
+    void     drawCursor(uint16_t* out, int width, int height, bool keep);
     uint16_t cursorColor(uint32 pixel, bool* transparent) const;
     void     setPresentSize(int width, int height);
 
@@ -175,6 +178,14 @@ private:
     int       _outWidth    = 0;
     int       _outHeight   = 0;
     uint32    _lastPresent = 0;
+    // A whole RGB565 picture from the game goes straight into the picture for
+    // the panel; _screen is then old. settleScreen() gets it back when
+    // something needs it. -1: _screen is the game's picture. The pixels that
+    // the pointer covers in that picture are kept, row by row.
+    int              _direct        = -1;
+    bool             _directShown   = false;
+    Common::Rect     _underRect;
+    Common::Array<uint16> _under;
     // Something on the panel changed since the last updateScreen(). Without
     // a change updateScreen() presents nothing: Z-Vision calls it twice in
     // each turn of its film loop, and each present waits for a panel

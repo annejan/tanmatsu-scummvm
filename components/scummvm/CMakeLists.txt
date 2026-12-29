@@ -45,6 +45,7 @@ set(port_srcs
     port/tanmatsu_mutex.cpp
     port/tanmatsu_plugins.cpp
     port/tanmatsu_system.cpp
+    port/two_cores.cpp
 )
 
 set(requires badge-bsp badge_hid bootloader_support esp_driver_gptimer esp_driver_ppa esp_hw_support esp_lcd esp_mm esp_pm esp_timer
@@ -352,6 +353,16 @@ patch_plugin_source(${u8}/gfx/shape.cpp "} // End of namespace Ultima8" "#includ
 patch_plugin_source(${u8}/gfx/shape_archive.cpp "	uint32 shpsize;" "	if (_id == 1 && _format) {\n		Shape *lazy = new Shape(this, _format, _id, shapenum);\n		if (lazy->frameCount() > 0) {\n			if (_palette) lazy->setPalette(_palette);\n			_shapes[shapenum] = lazy;\n			return;\n		}\n		delete lazy;\n	}\n\n	uint32 shpsize;")
 patch_plugin_source(${u8}/ultima8.cpp "#include \"ultima/ultima8/games/game_data.h\"" "#include \"ultima/ultima8/games/game_data.h\"\n#include \"ultima/ultima8/gfx/shape.h\"")
 patch_plugin_source(${u8}/ultima8.cpp "void Ultima8Engine::paint() {" "void Ultima8Engine::paint() {\n	Shape::trimFrames();")
+# The same pictures in less time: port/ultima8_paint.inc.
+patch_plugin_source(${u8}/gfx/render_surface.h "	bool EndPainting();" "	bool EndPainting();\n\n	void startList();\n	void drawList();\n	void endList();")
+patch_plugin_source(${u8}/gfx/render_surface.cpp "#include \"graphics/blit.h\"" "#include \"graphics/blit.h\"\n#include \"${CMAKE_CURRENT_LIST_DIR}/port/two_cores.h\"")
+patch_plugin_source(${u8}/gfx/render_surface.cpp "void RenderSurface::fillBlended(" "#include \"${CMAKE_CURRENT_LIST_DIR}/port/ultima8_paint.inc\"\n\nvoid RenderSurface::fillBlended(")
+patch_plugin_source(${u8}/gfx/render_surface.cpp "		fillBlendedLogic<uint16>(_pixels" "		fillBlended16(_pixels")
+patch_plugin_source(${u8}/gfx/render_surface.cpp "void RenderSurface::drawLine32(uint32 rgb, int32 sx, int32 sy, int32 ex, int32 ey) {" "void RenderSurface::drawLine32(uint32 rgb, int32 sx, int32 sy, int32 ex, int32 ey) {\n	drawList();")
+patch_plugin_source(${u8}/gfx/render_surface.cpp "		_surface->blitFrom(src, srcRect, dpoint);" "		// BeginPainting() has marked the whole surface as changed.\n		if (_lockCount == 0 || !blitPalette16(_surface, src, srcRect, dpoint))\n			_surface->blitFrom(src, srcRect, dpoint);")
+patch_plugin_source(${u8}/gfx/render_surface.cpp "		paintLogic<uint16>(_pixels, _pitch, _clipWindow" "		plain16(this, _pixels, _pitch, _clipWindow")
+patch_plugin_source(${u8}/gfx/render_surface.cpp "		paintBlendedLogic<uint16>(_pixels, _pitch, _clipWindow" "		blended16(this, _pixels, _pitch, _clipWindow")
+patch_plugin_source(${u8}/gumps/game_map_gump.cpp "	_displayList->PaintDisplayList(surf, _highlightItems, _showFootpads, gridlines);" "	surf->startList();\n	_displayList->PaintDisplayList(surf, _highlightItems, _showFootpads, gridlines);\n	surf->endList();")
 
 # Files of ScummVM's core that only one engine uses: they are compiled into
 # its plugin, not into the app, which has no room for them (about 105 KB).

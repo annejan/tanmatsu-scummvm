@@ -131,6 +131,7 @@ void TanmatsuGraphicsManager::initSize(uint width, uint height, const Graphics::
     ESP_LOGI(TAG, "Game picture %ux%u, %d bytes per pixel", width, height, wanted.bytesPerPixel);
     // The present task may still read the old picture's conversion.
     display_present_wait();
+    _direct = -1;
     _screen.free();
     _screen.create(width, height, wanted);
     memset(_screen.getPixels(), 0, (size_t)_screen.pitch * _screen.h);
@@ -166,16 +167,55 @@ void TanmatsuGraphicsManager::setCursorPalette(const byte* colors, uint start, u
 
 void TanmatsuGraphicsManager::copyRectToScreen(const void* buf, int pitch, int x, int y, int w, int h) {
     _changed = true;
+    // 640x480 of these is 614 KB, and a copy of that takes 13 ms: Ultima VIII
+    // and Crusader send the whole picture each time.
+    if (x == 0 && y == 0 && w == _screen.w && h == _screen.h && _screen.format == kFormat565 && !_overlayVisible &&
+        w == _outWidth && h == _outHeight && _shakeX == 0 && _shakeY == 0 && _out[_outIndex] != nullptr) {
+        uint16_t* out = _out[_outIndex];
+        if (pitch == w * 2) {
+            memcpy(out, buf, (size_t)pitch * h);
+        } else {
+            for (int row = 0; row < h; row++) {
+                memcpy(out + row * w, (const byte*)buf + row * pitch, w * 2);
+            }
+        }
+        _direct      = _outIndex;
+        _directShown = false;
+        _underRect   = Common::Rect();
+        return;
+    }
+    settleScreen();
     _screen.copyRectToSurface(buf, pitch, x, y, w, h);
+}
+
+// Makes _screen the game's picture again.
+void TanmatsuGraphicsManager::settleScreen() {
+    if (_direct < 0) {
+        return;
+    }
+    const uint16_t* from = _out[_direct];
+    _direct              = -1;
+    if (from == nullptr) {
+        return;
+    }
+    for (int y = 0; y < _screen.h; y++) {
+        memcpy(_screen.getBasePtr(0, y), from + y * _screen.w, _screen.w * 2);
+    }
+    const int w = _underRect.width();
+    for (int y = 0; y < _underRect.height(); y++) {
+        memcpy(_screen.getBasePtr(_underRect.left, _underRect.top + y), &_under[y * w], w * 2);
+    }
 }
 
 void TanmatsuGraphicsManager::fillScreen(uint32 col) {
     _changed = true;
+    settleScreen();
     _screen.fillRect(Common::Rect(_screen.w, _screen.h), col);
 }
 
 void TanmatsuGraphicsManager::fillScreen(const Common::Rect& r, uint32 col) {
     _changed = true;
+    settleScreen();
     Common::Rect clipped = r;
     clipped.clip(Common::Rect(_screen.w, _screen.h));
     if (!clipped.isEmpty()) {
@@ -219,6 +259,7 @@ void TanmatsuGraphicsManager::hideOverlay() {
 // size; 320x200 to 320x240 is also the shape the game is shown in.
 void TanmatsuGraphicsManager::clearOverlay() {
     _changed = true;
+    settleScreen();
     const int ow = _overlay.w, oh = _overlay.h;
     const int gw = _screen.w, gh = _screen.h;
     if (gw <= 0 || gh <= 0) {
@@ -346,12 +387,21 @@ uint16_t TanmatsuGraphicsManager::cursorColor(uint32 pixel, bool* transparent) c
     return rgb565(r, g, b);
 }
 
-void TanmatsuGraphicsManager::drawCursor(uint16_t* out, int width, int height) {
+void TanmatsuGraphicsManager::drawCursor(uint16_t* out, int width, int height, bool keep) {
     if (!_cursorVisible || _cursor.w == 0 || _cursor.h == 0) {
         return;
     }
     const int left = _mouseX - _cursorHotX;
     const int top  = _mouseY - _cursorHotY;
+    if (keep) {
+        const int x0 = CLIP<int>(left, 0, width), x1 = CLIP<int>(left + _cursor.w, 0, width);
+        const int y0 = CLIP<int>(top, 0, height), y1 = CLIP<int>(top + _cursor.h, 0, height);
+        _underRect = Common::Rect(x0, y0, x1, y1);
+        _under.resize((x1 - x0) * (y1 - y0));
+        for (int y = y0; y < y1 && x1 > x0; y++) {
+            memcpy(&_under[(y - y0) * (x1 - x0)], out + y * width + x0, (x1 - x0) * 2);
+        }
+    }
     const int bpp  = _cursor.format.bytesPerPixel;
     for (int cy = 0; cy < _cursor.h; cy++) {
         const int y = top + cy;
@@ -397,6 +447,7 @@ void TanmatsuGraphicsManager::setPresentSize(int width, int height) {
     if (width == _outWidth && height == _outHeight) {
         return;
     }
+    settleScreen();
     display_present_wait();
     heap_caps_free(_out[0]);
     heap_caps_free(_out[1]);
@@ -473,7 +524,12 @@ void TanmatsuGraphicsManager::updateScreen() {
     if (!_changed) {
         return;
     }
-    _changed         = false;
+    _changed = false;
+    // The last whole picture is on the panel already, with the pointer in it.
+    // The overlay does not need the game's picture, but its buffer.
+    if (_direct >= 0 && (_directShown || _overlayVisible || _shakeX != 0 || _shakeY != 0)) {
+        settleScreen();
+    }
     const int width  = shownWidth();
     const int height = shownHeight();
     setPresentSize(width, height);
@@ -485,10 +541,11 @@ void TanmatsuGraphicsManager::updateScreen() {
         for (int y = 0; y < height; y++) {
             memcpy(out + y * width, _overlay.getBasePtr(0, y), width * 2);
         }
-    } else {
+    } else if (_direct < 0) {
         convertGame(out);
     }
-    drawCursor(out, width, height);
+    drawCursor(out, width, height, _direct >= 0);
+    _directShown = true;
     // Returns when the panel has taken the picture before this one, so the
     // other buffer is free to draw into next time.
     display_present_async(out);
