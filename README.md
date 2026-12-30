@@ -140,8 +140,11 @@ Not tested:
   was not in these runs.
 - The runs used a test build with a log. The release build of 0.8.1 has the
   same code without it, and has not run on the badge yet.
-- New after 0.8.1 and so far played on a PC only: Toonstruck, the demo of The
-  Neverhood, saving a Sierra game from ScummVM's menu, and the gamepad.
+- New after 0.8.1, played on the badge by script, four minutes at most:
+  Toonstruck (about 30 pictures a second in the scenes, 15 in the films, 8.3 MB
+  of memory left at the lowest) and the free demo of The Neverhood (first
+  picture after 5.5 seconds). The full Neverhood has not run at all.
+- Saving a Sierra game from ScummVM's menu has worked on a PC only.
 - On the badge not at all: The Savage Empire and Martian Dreams (these start and
   play their opening in the PC version), the full version of I Have No Mouth,
   Ultima VI, Inherit the Earth, and the SCI32 games other than Quest for Glory 4
