@@ -404,6 +404,12 @@ patch_plugin_source(engines/sci/detection_options.h "\"gmm_save_enabled\",\n			f
 patch_plugin_source(engines/sci/detection_options.h "Allows saving via the GMM. WARNING: saves created via the GMM may be corrupted and unusable. Use at your own risk!" "ScummVM's menu can save when nothing else goes on in the game.")
 patch_plugin_source(engines/sci/detection_options.h "Enable saving via the GMM" "Save from ScummVM's menu")
 
+# Films that are shown larger than they are, all those of Gabriel Knight 2:
+# upstream turns the screen to high colour for them and smooths every picture,
+# about 80 million instructions for each on a PC. Off unless the player turns
+# it on in the game's options: the pixels are then doubled, as the game did.
+patch_plugin_source(engines/sci/detection_options.h "\"enable_hq_video\",\n			true," "\"enable_hq_video\",\n			false,")
+
 # The Neverhood reads its music from the same open archive as everything
 # else, under one lock, and loading a room keeps that lock for as long as it
 # reads and unpacks: up to 0.3 s without sound on the badge. Streams (music
