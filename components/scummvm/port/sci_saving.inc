@@ -89,7 +89,11 @@ bool SciEngine::canSaveGameStateCurrently(Common::U32String *msg) {
 	} else if (!_features->canSaveFromGMM()) {
 		why = "This game cannot be saved from this menu. If it can save, it does so in a menu of its own.";
 	} else {
-		if (_gamestate->executionStackBase || !_guestAdditions->userHasControl())
+		// King's Quest VII has its title and menus in the rooms below 1000. A save
+		// from there stops the game with a script error when it is loaded.
+		if (getGameId() == GID_KQ7 && _gamestate->currentRoomNumber() < 1000)
+			why = "The game has not begun. Start or continue a game first.";
+		else if (_gamestate->executionStackBase || !_guestAdditions->userHasControl())
 			why = "The game is busy. Try again when you can play on.";
 		else if (talking(_gamestate))
 			why = "Somebody is still talking. Try again after that.";
