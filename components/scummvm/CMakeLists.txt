@@ -63,7 +63,7 @@ endif()
 # has Beneath a Steel Sky only unless asked for more.
 option(SCUMMVM_PLUGINS "Build the engines as plugins for the SD card" ON)
 if(SCUMMVM_PLUGINS)
-    set(engines_default "sky;scumm;scumm-7-8;he;agi;sci;sci32;agos;cge;cge2;draci;drascula;dreamweb;got;griffon;hugo;lure;made;parallaction;queen;teenagent;tinsel;zvision;kyra;lol;eob;ultima;ultima4;ultima6;ultima8;awe;saga;ihnm;twine")
+    set(engines_default "sky;scumm;scumm-7-8;he;agi;sci;sci32;agos;cge;cge2;draci;drascula;dreamweb;got;griffon;hugo;lure;made;parallaction;queen;teenagent;tinsel;zvision;kyra;lol;eob;ultima;ultima4;ultima6;ultima8;awe;saga;ihnm;twine;toon;neverhood")
 elseif(SCUMMVM_RELEASE)
     set(engines_default "sky;scumm")
 else()
@@ -371,6 +371,28 @@ patch_plugin_source(${u8}/gfx/render_surface.cpp "		_surface->blitFrom(src, srcR
 patch_plugin_source(${u8}/gfx/render_surface.cpp "		paintLogic<uint16>(_pixels, _pitch, _clipWindow" "		plain16(this, _pixels, _pitch, _clipWindow")
 patch_plugin_source(${u8}/gfx/render_surface.cpp "		paintBlendedLogic<uint16>(_pixels, _pitch, _clipWindow" "		blended16(this, _pixels, _pitch, _clipWindow")
 patch_plugin_source(${u8}/gumps/game_map_gump.cpp "	_displayList->PaintDisplayList(surf, _highlightItems, _showFootpads, gridlines);" "	surf->startList();\n	_displayList->PaintDisplayList(surf, _highlightItems, _showFootpads, gridlines);\n	surf->endList();")
+
+# Toonstruck: whole rows instead of one byte at a time for the background, and
+# the people and animals without two divisions a pixel (port/toon_scaled.inc).
+patch_plugin_source(engines/toon/picture.cpp "			for (int16 xx = 0; xx < rx; ++xx) {\n				*cur = *curSrc;\n				++curSrc;\n				++cur;\n			}" "			if (rx > 0)\n				memcpy(cur, curSrc, rx);")
+patch_plugin_source(engines/toon/picture.cpp "				for (int16 xx = 0; xx < fillRx; ++xx) {\n					*cur = *curSrc;  // Here is where the drawing happens (starting from rect Top Left)\n					++curSrc;    // This goes to the next entry of _data (to be read)\n					++cur;       // This goes to the next address BasePtr of surface (to write there, on surface)\n				}" "				if (fillRx > 0)\n					memcpy(cur, curSrc, fillRx);")
+patch_plugin_source(engines/toon/anim.cpp "	for (int16 y = yy1; y < yy2; ++y) {\n		for (int16 x = xx1; x < xx2; ++x) {" "#include \"${CMAKE_CURRENT_LIST_DIR}/port/toon_scaled.inc\"\n\n	for (int16 y = yy1; y < yy2; ++y) {\n		for (int16 x = xx1; x < xx2; ++x) {")
+# Its films: the search through each picture for a colour that is free for the
+# subtitles, only when there are subtitles. The game's own files have none.
+patch_plugin_source(engines/toon/movie.cpp "namespace Toon {\n" "namespace Toon {\n\nstatic bool s_hasSubtitles = false;\n")
+patch_plugin_source(engines/toon/movie.cpp "	_subtitle->load(video);" "	s_hasSubtitles = _subtitle->load(video);")
+patch_plugin_source(engines/toon/movie.cpp "for (uint i = 0; i < len; i++) {" "for (uint i = 0; s_hasSubtitles && i < len; i++) {")
+patch_plugin_source(engines/toon/movie.cpp "for (int j = 1; j < 256; j++) {" "for (int j = 1; s_hasSubtitles && j < 256; j++) {")
+# Its speech: upstream holds the voice files of the game and of the scene in
+# memory, 7 MB and up to 12 MB. Here they stay on the card, and each line is
+# read when it starts, as upstream does with the sound effects.
+patch_plugin_source(engines/toon/audio.cpp "	_file = _vm->resources()->openFile(streamFile);" "	Common::File *loose = new Common::File();\n	if (loose->open(streamFile)) {\n		_file = loose;\n	} else {\n		delete loose;\n		_file = _vm->resources()->openFile(streamFile);\n	}")
+patch_plugin_source(engines/toon/audio.cpp "_audioPacks[0]->getStream(id);" "_audioPacks[0]->getStream(id, true);")
+patch_plugin_source(engines/toon/audio.cpp "_audioPacks[1]->getStream(id);" "_audioPacks[1]->getStream(id, true);")
+
+# GOG's copy of the game has the toon.dat of an older ScummVM beside it, and the
+# engine then ends with "Unknown error". Take the file of the right version.
+patch_plugin_source(engines/toon/toon.cpp "	in.open(filename.c_str());\n" "	Common::ArchiveMemberList found;\n	SearchMan.listMatchingMembers(found, Common::Path(filename));\n	for (const auto &member : found) {\n		byte head[6];\n		in.close();\n		if (in.open(member->createReadStream(), filename) && in.read(head, 6) == 6 && head[4] == TOON_DAT_VER_MAJ && head[5] == TOON_DAT_VER_MIN)\n			break;\n	}\n	if (in.isOpen())\n		in.seek(0);\n")
 
 # Files of ScummVM's core that only one engine uses: they are compiled into
 # its plugin, not into the app, which has no room for them (about 105 KB).
