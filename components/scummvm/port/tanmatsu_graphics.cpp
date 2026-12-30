@@ -585,7 +585,12 @@ void TanmatsuGraphicsManager::saveShown(const char* path) {
     }
     const uint16_t size[2] = {(uint16_t)_outWidth, (uint16_t)_outHeight};
     fwrite(size, sizeof(size), 1, f);
-    fwrite(shown, 2, (size_t)_outWidth * _outHeight, f);
+    // In pieces: one write keeps the card from every other task until it is
+    // done, 0.8 s for the whole picture, and the music has to be read too.
+    const size_t pixels = (size_t)_outWidth * _outHeight, piece = 4096;
+    for (size_t at = 0; at < pixels; at += piece) {
+        fwrite(shown + at, 2, MIN(piece, pixels - at), f);
+    }
     fclose(f);
 }
 #endif

@@ -66,7 +66,10 @@ int32_t tanmatsu_mixer_worst_us(void);
 uint32_t tanmatsu_waited_ms();  // slept in delayMillis(), since the start
 #endif
 #ifdef SCUMMVM_TEST
-void tanmatsu_mixer_run(int32_t* worst_us, uint32_t* average_us);  // since the start
+void tanmatsu_mixer_shot(bool writing);  // the test writes a picture to the card
+// Since the start. "gaps": blocks that took longer than the sound that was
+// ready. The blocks during a picture of the test's count apart.
+void tanmatsu_mixer_run(int32_t* worst_us, uint32_t* average_us, uint32_t* gaps, int32_t* shot_worst_us);
 bool tanmatsu_mixer_record(int seconds);                           // keep the mixer's output, in mono
 const int16_t* tanmatsu_mixer_recorded(size_t* samples);           // what there is of it
 void tanmatsu_mixer_heard(int* peak, uint32_t* ms);                // loudest sample, time that was not silent

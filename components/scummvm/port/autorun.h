@@ -25,8 +25,9 @@
 // launcher. A game that is not done 60 s after its steps counts as hung. Each game n has its own log-<n>.txt, and results.txt gets a line
 // for each: time to the first picture, pictures shown, how long
 // the engine waited for its next picture (what it has left), time that the
-// mixer takes for a sound block of 23.2 ms, how long there was sound and how
-// loud (of 32767), lowest free memory.
+// mixer takes for a sound block of 23.2 ms, how many blocks came too late (a
+// gap in the sound; the ones during a "shot" count apart), how long there was
+// sound and how loud (of 32767), lowest free memory.
 //
 // More steps, to look into one thing:
 //

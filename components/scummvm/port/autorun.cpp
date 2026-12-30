@@ -90,9 +90,9 @@ static void save_result() {
     const unsigned first = tanmatsu_first_picture_ms();
     const unsigned total = tanmatsu_frames_total();
     const unsigned now   = (unsigned)(esp_timer_get_time() / 1000);
-    int32_t        worst = 0;
-    uint32_t       average = 0;
-    tanmatsu_mixer_run(&worst, &average);
+    int32_t        worst = 0, shot_worst = 0;
+    uint32_t       average = 0, gaps = 0;
+    tanmatsu_mixer_run(&worst, &average, &gaps, &shot_worst);
     int      peak  = 0;
     uint32_t heard = 0;
     tanmatsu_mixer_heard(&peak, &heard);
@@ -101,9 +101,10 @@ static void save_result() {
     FILE*          f     = fopen(RESULTS_FILE, "a");
     if (f != nullptr) {
         fprintf(f, "game %d: %s, first picture %u ms, %u pictures in %u s, %u s of it waited, sound block %u us average, %d us worst, "
+                "%u gaps (%d us worst while a picture was written), "
                 "sound for %u ms, peak %d (codec volume %d, amplifier %d), psram lowest %u, internal lowest %u\n",
                 s_index, s_game, first, total, (now - first) / 1000,
-                (unsigned)(tanmatsu_waited_ms() / 1000), (unsigned)average, (int)worst, (unsigned)heard, peak, volume, amplifier,
+                (unsigned)(tanmatsu_waited_ms() / 1000), (unsigned)average, (int)worst, (unsigned)gaps, (int)shot_worst, (unsigned)heard, peak, volume, amplifier,
                 (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM),
                 (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
         fclose(f);
@@ -373,7 +374,9 @@ bool autorun_poll(TanmatsuGraphicsManager* gfx, Common::Queue<Common::Event>& qu
     } else if (!strcmp(s.cmd, "shot")) {
         char path[96];
         snprintf(path, sizeof(path), SCUMMVM_DIR "/shot-%s.565", s.arg);
+        tanmatsu_mixer_shot(true);
         gfx->saveShown(path);
+        tanmatsu_mixer_shot(false);
     } else if (!strcmp(s.cmd, "power")) {
         QueueHandle_t     bsp = nullptr;
         bsp_input_event_t event;

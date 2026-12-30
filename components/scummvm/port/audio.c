@@ -25,15 +25,6 @@
 
 static char const TAG[] = "audio";
 
-// 1024 frames is 23.2 ms. The siblings use 512; ScummVM's mixer with an
-// engine's music can take 12 to 17 ms for one 512-frame call on the P4
-// (fiedoruk/tab5adv, Queen on the Tab5), which leaves no room at 11.6 ms.
-#define AUDIO_BLOCK_FRAMES 1024
-
-// Blocks in the ring: 4 x 23.2 ms. A mixer call can take up to about 70 ms
-// once, at the cost of that much more delay before a sound is heard.
-#define AUDIO_BLOCKS 4
-
 static i2s_chan_handle_t i2s_handle   = NULL;
 static TaskHandle_t      mix_task     = NULL;
 static TaskHandle_t      out_task     = NULL;

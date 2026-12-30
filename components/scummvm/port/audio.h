@@ -13,6 +13,15 @@ extern "C" {
 
 #define AUDIO_SAMPLE_RATE 44100
 
+// 1024 frames is 23.2 ms. The siblings use 512; ScummVM's mixer with an
+// engine's music can take 12 to 17 ms for one 512-frame call on the P4
+// (fiedoruk/tab5adv, Queen on the Tab5), which leaves no room at 11.6 ms.
+#define AUDIO_BLOCK_FRAMES 1024
+
+// Blocks in the ring: 4 x 23.2 ms. A mixer call can take up to about 70 ms
+// once, at the cost of that much more delay before a sound is heard.
+#define AUDIO_BLOCKS 4
+
 /// Fills `frames` interleaved stereo int16 frames. Called from the audio task.
 typedef void (*audio_fill_cb_t)(int16_t* samples, int frames);
 
