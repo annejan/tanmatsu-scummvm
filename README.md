@@ -4,11 +4,11 @@ ScummVM for Tanmatsu
 [ScummVM](https://www.scummvm.org/) on the Tanmatsu and Konsool badges
 (ESP32-P4). ScummVM is a submodule, the 2026.4.0 release, and is not
 changed. The port adds an OSystem backend for the badge: picture, sound,
-keyboard, pointer, USB mouse and files.
+keyboard, pointer, USB mouse, USB gamepad and files.
 
 The engines are plugins: files next to the app on the SD card, which
 the app loads when a game starts (see [Engines as plugins](#engines-as-plugins)).
-There are twenty-five:
+There are twenty-seven:
 
 | Plugin | Games |
 |---|---|
@@ -36,6 +36,8 @@ There are twenty-five:
 | `saga.plg` | I Have No Mouth, and I Must Scream; Inherit the Earth. |
 | `twine.plg` | Little Big Adventure. |
 | `awe.plg` | Another World (Out of This World), the DOS and Amiga versions. Not the 15th and 20th Anniversary Editions: ScummVM draws those with OpenGL only. |
+| `toon.plg` | Toonstruck. |
+| `neverhood.plg` | The Neverhood. |
 
 Some engines need a data file of ScummVM's next to the game:
 `queen.tbl`, `lure.dat`, `drascula.dat`, `teenagent.dat`, `hugo.dat`,
@@ -49,6 +51,8 @@ folder of ScummVM:
 | Eye of the Beholder, Kyrandia, Lands of Lore | `kyra.dat` | 2.0 MB |
 | Ultima IV and VI, The Savage Empire, Martian Dreams | `ultima.dat` | 16 MB |
 | Ultima VIII, Crusader | `ultima8.dat` | 0.2 MB |
+| Toonstruck | `toon.dat` | 21 KB |
+| The Neverhood | `neverhood.dat` | 24 KB |
 
 Tested on the badge:
 
@@ -136,6 +140,8 @@ Not tested:
   was not in these runs.
 - The runs used a test build with a log. The release build of 0.8.1 has the
   same code without it, and has not run on the badge yet.
+- New after 0.8.1 and so far played on a PC only: Toonstruck, the demo of The
+  Neverhood, saving a Sierra game from ScummVM's menu, and the gamepad.
 - On the badge not at all: The Savage Empire and Martian Dreams (these start and
   play their opening in the PC version), the full version of I Have No Mouth,
   Ultima VI, Inherit the Earth, and the SCI32 games other than Quest for Glory 4
@@ -306,6 +312,19 @@ and then stops with at the start of a new game. GOG's folder has the files of
 version 1.21. Each game is about 510 MB on the card, and needs `ultima8.dat` in
 `/scummvm/data`.
 
+### Toonstruck
+
+From [GOG](https://www.gog.com/en/game/toonstruck). The game's folder has the
+folders `ACT1`, `ACT2` and `MISC`: copy these three (945 MB) to a folder of their
+own in `/scummvm`. `BURST` is not needed. GOG's `toon.dat` is of an older
+ScummVM: the right one goes in `/scummvm/data`.
+
+### The Neverhood
+
+This game is not in a shop. From the original CD, the engine needs `A.BLB`,
+`C.BLB`, `HD.BLB`, `I.BLB`, `M.BLB`, `S.BLB` and `T.BLB`, in one folder or in a
+folder `DATA` in it. The free demo has `A.BLB` and `NEVDEMO.BLB`.
+
 ### Discworld
 
 Put the files of the CD's `DISCWLD` folder in one folder (for Discworld 2,
@@ -346,7 +365,30 @@ Controls
 | Letters, numbers | Typed text, for example names of saved games |
 | Volume keys | Volume |
 
-A USB mouse works too.
+A USB mouse works too, and so does a USB gamepad:
+
+| Gamepad | Does |
+|---|---|
+| Left stick | Moves the pointer |
+| D-pad | The badge's arrow keys: the pointer, or the arrow keys in the games below |
+| A (bottom), B (right) | Left and right mouse button |
+| Start | ScummVM's menu |
+| Y (top) | Esc, in most games: skips a film |
+| Left shoulder button | F5, in most games |
+
+Some games have their own list. In Toonstruck Back is Esc, Y opens the options,
+X stops a voice, and the shoulder buttons save and load. ScummVM shows the list
+of a game in its options, under Keymaps, and there it can be changed.
+
+ScummVM's menu can save and load in every game, with the keys or a gamepad
+alone. A saved game needs no name: without one, ScummVM makes it.
+
+In the Sierra games the menu can save when you can play on: not during a
+film or a talk, and not while the inventory, a control panel, a message or the
+bar of buttons is open. The menu then says so. (The bar opens when the pointer is
+on it: move the pointer into the picture first.) Most of these games also save with F5 (the blue
+cloud). Gabriel Knight, Police Quest 4, King's Quest V and VII do it in their own
+control panel.
 
 Some games walk with the arrow keys: Eye of the Beholder, Ultima IV and VI,
 The Savage Empire, Martian Dreams, Another World, Little Big Adventure and the
