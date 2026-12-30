@@ -1,0 +1,51 @@
+# Gabriel Knight 2, a small set of 37 MB (made from the full
+# game): two of its heaviest films stand in for the prologue and the opening,
+# then the farm house, saving and loading. About 4 minutes.
+sound 15
+game /scummvm/gk2mini
+35000 shot gk-menu
+500 move 145 326
+500 click
+8000 shot gk-film1
+14000 shot gk-menu2
+500 move 266 326
+500 click
+10000 shot gk-chapter
+500 move 320 440
+500 click
+20000 shot gk-film2
+18000 shot gk-film3
+32000 shot gk-room
+500 move 420 290
+700 click
+15000 shot gk-bag
+500 move 330 70
+700 click
+22000 shot gk-room2
+500 move 320 400
+500 power 1
+100 power 0
+2500 key s
+2500 key DOWN
+500 key DOWN
+500 key DOWN
+300 key RETURN
+1000 key g
+300 key RETURN
+8000 shot gk-saved
+500 move 320 345
+700 click
+8000 move 155 230
+700 click
+18000 shot gk-farm
+500 move 320 400
+500 power 1
+100 power 0
+2500 key l
+2500 key DOWN
+500 key DOWN
+500 key DOWN
+500 shot gk-list
+300 key RETURN
+12000 shot gk-loaded
+0 quit

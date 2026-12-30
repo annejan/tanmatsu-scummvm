@@ -190,6 +190,7 @@ files of them go on the card is under [Game data](#game-data).
 | Police Quest | [Steam](https://store.steampowered.com/app/494740/), [GOG](https://www.gog.com/en/game/police_quest_collection) |
 | Quest for Glory 1 to 5 (5 does not play here) | [GOG](https://www.gog.com/en/game/quest_for_glory) |
 | Gabriel Knight: Sins of the Fathers | [Steam](https://store.steampowered.com/app/495700/), [GOG](https://www.gog.com/en/game/gabriel_knight_sins_of_the_fathers) |
+| Gabriel Knight 2: The Beast Within (on a PC only so far) | [Steam](https://store.steampowered.com/app/496760/), [GOG](https://www.gog.com/en/game/gabriel_knight_2_the_beast_within) |
 | Zork | GOG: [Return to Zork](https://www.gog.com/en/game/return_to_zork), [Zork Nemesis](https://www.gog.com/en/game/zork_nemesis_the_forbidden_lands), [Grand Inquisitor](https://www.gog.com/en/game/zork_grand_inquisitor) |
 | Waxworks | [GOG](https://www.gog.com/en/game/waxworks) |
 | Eye of the Beholder 1 to 3 (3 does not play here) | [GOG](https://www.gog.com/en/game/forgotten_realms_the_archives_collection_one) |
@@ -350,6 +351,19 @@ Steam's King's Quest Collection holds this game twice. The one that ran on the
 badge is the DOS version, in `2016_KingsQuestCollection/kq7`: copy its files and
 the folders `AVI` and `PATCHES`, without `DOSBOX` and the programs (482 MB). The
 Windows version in the folder `kq7` was not tried.
+
+### Gabriel Knight 2
+
+Not on the badge yet: it was played on a PC with this port's code, from the
+opening film to Munich, with saving and loading. It needs 3.3 GB on the card,
+of which 2.9 GB are films. From Steam's folder `Gabriel Knight 2/GK2`, copy:
+
+- the folders `MOVIES`, `PATCHES` and `ROBOT`;
+- `RESMAP.000`, `RESSCI.000`, `RESMAP.PAT` and `RESSCI.PAT`;
+- `RESOURCE.AUD` and `RESOURCE.SFX`.
+
+`DOSBOX`, the programs, the drivers and the manual can stay out. A click ends a
+film. ScummVM's menu can save in a room, but not during a film.
 
 ### Crusader
 

@@ -1,0 +1,73 @@
+# Gabriel Knight 2, the full game: the prologue for a while, a new game, the
+# farm house, the car, Munich, saving and loading. About 5 minutes.
+sound 15
+game /scummvm/gk2
+35000 shot g-menu
+500 move 145 326
+500 click
+20000 shot g-prologue
+500 click
+5000 move 266 326
+500 click
+10000 move 320 440
+500 click
+12000 shot g-opening
+500 click
+4000 shot g-opening2
+500 click
+15000 shot g-room
+500 move 420 290
+700 click
+2000 click
+8000 move 330 70
+700 click
+3000 click
+10000 shot g-room2
+500 move 320 345
+700 click
+10000 shot g-door
+500 move 207 204
+700 click
+3000 click
+10000 shot g-keys
+500 move 155 230
+700 click
+3000 click
+12000 shot g-farm
+500 move 320 400
+500 power 1
+100 power 0
+2500 key s
+2500 key DOWN
+500 key DOWN
+500 key DOWN
+300 key RETURN
+1000 key f
+300 key RETURN
+8000 shot g-saved
+500 move 603 383
+500 click
+3000 move 135 392
+500 click
+1500 move 603 450
+500 click
+1500 move 150 265
+700 click
+9000 click
+12000 shot g-map
+500 move 423 212
+700 click
+10000 shot g-square
+500 click
+12000 shot g-munich
+500 move 320 400
+500 power 1
+100 power 0
+2500 key l
+2500 key DOWN
+500 key DOWN
+500 key DOWN
+500 shot g-list
+300 key RETURN
+12000 shot g-loaded
+0 quit
