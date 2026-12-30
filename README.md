@@ -129,14 +129,15 @@ the log says only that music and speech were played.
 | Gabriel Knight: Sins of the Fathers | CD, DOS ([Steam](https://store.steampowered.com/app/495700/)) | New game, the book shop, the map, the church, saving and loading | 22 s | 50% | 12.7 MB |
 | Police Quest: Open Season | CD ([Steam](https://store.steampowered.com/app/494740/), Police Quest Collection) | New game, two places, a talk, saving and loading | 16 s | 38% | 19.2 MB |
 | Toonstruck | CD ([GOG](https://www.gog.com/en/game/toonstruck)) | Opening film, a new game, five places in both worlds, a talk, saving and loading | about 8 s | 36% | 8.3 MB |
-| The Neverhood | The free demo of 1997 only | Two rooms with their films, saving and loading | 6 s | 57% | 20.5 MB |
+| The Neverhood | The free demo of 1997 only | Two rooms with their films, saving and loading | 5 s | 52% | 20.5 MB |
 
 "First picture" is the time from the start of the app, which went straight to the
 game, to the game's own first picture. "Memory left" is the lowest free PSRAM of the run. King's Quest VII
 draws as fast as it can, 19 to 34 pictures a second in its rooms, so it is
 hardly ever idle. The first level of No Remorse has about 14 pictures a second,
 that of No Regret 15 to 18. Toonstruck has about 30 in its scenes and 15 in its
-films.
+films. In The Neverhood's demo the sound was late once, by about 20 ms, where a
+room loads.
 
 Not tested:
 
@@ -503,7 +504,7 @@ of the three OPL emulators, the scalers and the video codecs.
 ### Engines as plugins
 
 Now the app holds only ScummVM's core, the detection of every engine and
-the backend: 3082 KB in a release build. Each engine is a file
+the backend: 3095 KB in a release build. Each engine is a file
 `<engine>.plg`. When a game starts, the app reads its engine into a fixed
 4 MB area of PSRAM, at `0x48000000`, and runs it from there. ScummVM
 keeps one engine in memory at a time, so one area is enough. Files of
