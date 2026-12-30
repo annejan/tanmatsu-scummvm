@@ -6,10 +6,9 @@ The versions before 0.8.0 are in the messages of their commits and on the
 ## 0.9.2
 
 New game: Gabriel Knight 2, The Beast Within (`sci.plg`, the DOS version from
-Steam). It needs 3.3 GB on the card. A small set of 37 MB, made from the game,
-ran on the badge by script: its heaviest films, the first room, saving and
-loading. The whole game has not run on the badge yet, only its first part on a
-PC. The README has the figures, and the list of files to copy.
+Steam). It needs 3.3 GB on the card. On the badge it ran by script from the menu
+to Munich, with saving and loading, and the owner played it by hand. The README
+has the figures, the list of files to copy, and what was not tested.
 
 Changed in the later Sierra games (SCI32):
 

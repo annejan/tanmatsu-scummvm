@@ -117,8 +117,10 @@ the log says only that music and speech were played. The full version of
 The Neverhood came with 0.9.1. It ran twice by script, and
 the owner also played it on the badge with a USB mouse: it looked and played
 well, and the short stop at the first step in a room did not feel long.
-Gabriel Knight 2 came with 0.9.2: one run by script of 251 seconds, which the
-owner watched and heard. It looked and sounded right.
+Gabriel Knight 2 came with 0.9.2. It ran twice by script: a small set of files
+for 251 seconds, which the owner watched and heard, and the full game for 266
+seconds. Then the owner played it by hand with the release build. It worked very
+well.
 
 | Game | Version | Seen in the run | First picture | Idle | Memory left |
 |---|---|---|---|---|---|
@@ -136,7 +138,7 @@ owner watched and heard. It looked and sounded right.
 | Toonstruck | CD ([GOG](https://www.gog.com/en/game/toonstruck)) | Opening film, a new game, five places in both worlds, a talk, saving and loading | about 8 s | 36% | 8.3 MB |
 | The Neverhood | The free demo of 1997 only | Two rooms with their films, saving and loading | 5 s | 52% | 20.5 MB |
 | The Neverhood | The full game, from the original CD (English) | Opening film, the first two rooms and their puzzle, the way outside, the first house, saving and loading; from saved games also the hall with the texts and the disk player | 5 s | 50% | 18.1 MB |
-| Gabriel Knight 2: The Beast Within | DOS ([Steam](https://store.steampowered.com/app/496760/)). A small set of 37 MB, made from the game, not the whole game | Menu, six films, the first room, the farm, saving and loading | 6 s | 29% | 17.7 MB |
+| Gabriel Knight 2: The Beast Within | DOS ([Steam](https://store.steampowered.com/app/496760/)). The full game, 3.3 GB | Menu, prologue, opening film, the first two rooms, the farm, the map, Munich, saving and loading | 6 s | 20% | 16.9 MB |
 
 "First picture" is the time from the start of the app, which went straight to the
 game, to the game's own first picture. "Memory left" is the lowest free PSRAM of the run. King's Quest VII
@@ -151,11 +153,11 @@ time, in its heaviest film too. Its sound was never late.
 
 Not tested:
 
-- The whole of Gabriel Knight 2 on the badge. The set for the run had the
-  heaviest second and the highest average of its 763 films, under the names of
-  the first two, but no speech file. On a PC the whole game was played as far as
-  Munich, with this port's code. Its longest film, nearly ten minutes,
-  was shown there from start to end. A gamepad alone was tried on a PC, the keys alone were not.
+- Gabriel Knight 2 after its first visit to Munich. The film with the heaviest
+  second and the one with the highest average of its 763 films were shown on the
+  badge, from the small set. Its longest film, nearly ten minutes, was shown on
+  a PC from start to end. A gamepad alone was tried on a PC, the keys alone
+  were not.
 - The Neverhood after its first house and the hall with the texts. On a PC each
   of the full game's 241 places was loaded once with this port's code. On the
   badge it was played by hand with a mouse, with the keys alone and with a
@@ -175,7 +177,7 @@ Not tested:
   was not in these runs.
 - The runs used test builds with a log. The release build has the same code
   without it. That of 0.9.0 was started on the badge: it loaded all engines and
-  added 15 games to the list. That of 0.9.2 has not run there yet.
+  added 15 games to the list. With that of 0.9.2 Gabriel Knight 2 was played.
 - On the badge not at all: The Savage Empire and Martian Dreams (these start and
   play their opening in the PC version), the full version of I Have No Mouth,
   Ultima VI and Inherit the Earth.
