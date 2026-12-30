@@ -153,9 +153,9 @@ Not tested:
 - No scripted run of these games was longer than about five minutes, and most
   took one to two and a half. The later chapters, levels and films were not seen.
   On a PC, every scene of Toonstruck was loaded and drawn once.
-- A real gamepad. The scripts told the app that a stick moved or a button went
-  down: the pointer moved, the button clicked, and a game was saved. No gamepad
-  was in the USB port, so the part that reads one has not run with this app.
+- Gamepads other than the one that The Neverhood was played with on 2026-12-30.
+  In the scripted runs of the other games no gamepad was in the USB port: the
+  scripts told the app that a stick moved or a button went down.
 - Saving from ScummVM's menu ran on the badge in Space Quest 5 only, of the
   Sierra games that got it in 0.9.0. On a PC it was tried in ten of them: Space
   Quest 1 (VGA), 4, 5 and 6, King's Quest V and VII, Quest for Glory 4, Police
