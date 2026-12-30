@@ -148,8 +148,8 @@ Not tested:
 
 - The Neverhood after its first house and the hall with the texts. On a PC each
   of the full game's 241 places was loaded once with this port's code. On the
-  badge it was played with a mouse, not with the keys alone or a gamepad alone;
-  on a PC a script played its start, saved and loaded with a gamepad alone.
+  badge it was played by hand with a mouse, with the keys alone and with a
+  gamepad alone, each for a part of the start only.
 - No scripted run of these games was longer than about five minutes, and most
   took one to two and a half. The later chapters, levels and films were not seen.
   On a PC, every scene of Toonstruck was loaded and drawn once.
