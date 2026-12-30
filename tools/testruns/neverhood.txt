@@ -7,7 +7,8 @@ game /scummvm/nevdemo
 2000 key SPACE
 3000 key SPACE
 3000 key SPACE
-6000 shot nev-room
+5000 key SPACE
+8000 shot nev-room
 500 move 90 330
 500 click
 9000 click

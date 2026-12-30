@@ -6,8 +6,9 @@
 sound 15
 game /scummvm/toon
 4000 shot toon-logo
-1000 key ESC
-4000 shot toon-menu
+4000 key ESC
+6000 key ESC
+11000 shot toon-menu
 200 move 125 205
 300 click
 20000 shot toon-film

@@ -3,7 +3,7 @@
 # (Roger in the corridor) and no other sq5.*.
 sound 15
 game /scummvm/sq5
-14000 shot sq5-start
+25000 shot sq5-start
 500 power 1
 100 power 0
 2500 key l
