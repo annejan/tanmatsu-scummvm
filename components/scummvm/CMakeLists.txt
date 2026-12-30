@@ -404,6 +404,29 @@ patch_plugin_source(engines/sci/detection_options.h "\"gmm_save_enabled\",\n			f
 patch_plugin_source(engines/sci/detection_options.h "Allows saving via the GMM. WARNING: saves created via the GMM may be corrupted and unusable. Use at your own risk!" "ScummVM's menu can save when nothing else goes on in the game.")
 patch_plugin_source(engines/sci/detection_options.h "Enable saving via the GMM" "Save from ScummVM's menu")
 
+# The Neverhood reads its music from the same open archive as everything
+# else, under one lock, and loading a room keeps that lock for as long as it
+# reads and unpacks: up to 0.3 s without sound on the badge. Streams (music
+# and films) get an open file and a lock of their own.
+foreach(archive blb nhc)
+    set(nha engines/neverhood/${archive}archive)
+    patch_plugin_source(${nha}.h "	Common::File _fd;
+	Common::Mutex _mutex;" "	Common::File _fd;
+	Common::Mutex _mutex;
+	Common::File _streamFd;
+	Common::Mutex _streamMutex;")
+    patch_plugin_source(${nha}.cpp "SafeMutexedSeekableSubReadStream(&_fd," "SafeMutexedSeekableSubReadStream(&_streamFd,")
+    patch_plugin_source(${nha}.cpp "DisposeAfterUse::NO, _mutex);" "DisposeAfterUse::NO, _streamMutex);")
+endforeach()
+patch_plugin_source(engines/neverhood/nhcarchive.cpp "	uint32 id = _fd.readUint32BE();" "	if (!_streamFd.open(filename))
+		error(\"NhcArchive::open() Could not open %s a second time\", filename.toString(Common::Path::kNativeSeparator).c_str());
+
+	uint32 id = _fd.readUint32BE();")
+patch_plugin_source(engines/neverhood/blbarchive.cpp "	header.id1 = _fd.readUint32LE();" "	if (!_streamFd.open(filename))
+		error(\"BlbArchive::open() Could not open %s a second time\", filename.toString(Common::Path::kNativeSeparator).c_str());
+
+	header.id1 = _fd.readUint32LE();")
+
 # Files of ScummVM's core that only one engine uses: they are compiled into
 # its plugin, not into the app, which has no room for them (about 105 KB).
 # Which files these are: close the symbols of the app's library from the app
