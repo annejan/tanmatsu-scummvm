@@ -1,0 +1,105 @@
+# Toonstruck (GOG), 640x400. Before the run: /sd/scummvm/toon has ACT1, ACT2 and
+# MISC, /sd/scummvm/data has the new toon.dat, and /sd/scummvm-test/saves has
+# toon.001 to toon.004 and no other toon.*. Saves: 1 the arcade (1280 pixels wide in memory),
+# 2 the forest (1280), 3 the castle's hall (second world, 1280), 4 the dungeon
+# (the most memory of the scenes that can be saved in).
+sound 15
+game /scummvm/toon
+4000 shot toon-logo
+1000 key ESC
+4000 shot toon-menu
+200 move 125 205
+300 click
+20000 shot toon-film
+200 key ESC
+3000 key ESC
+3000 key ESC
+3000 key ESC
+9000 shot toon-palace
+300 move 300 370
+300 click
+7000 shot toon-walk
+300 move 200 310
+300 click
+2000 shot toon-talk
+1200 key ESC
+1200 key ESC
+1200 key ESC
+1200 key ESC
+1200 key ESC
+1200 key ESC
+1200 key ESC
+1200 key ESC
+1200 key ESC
+3000 power 1
+100 power 0
+2500 key l
+2500 key DOWN
+500 key DOWN
+500 shot toon-list
+300 key RETURN
+12000 shot toon-arcade
+300 move 620 330
+300 click
+6000 shot toon-arcade-right
+300 move 20 330
+300 click
+8000 shot toon-arcade-left
+500 key F5
+3000 shot toon-f5
+500 key ESC
+1000 key F1
+2500 shot toon-options
+500 move 248 360
+300 click
+1500 shot toon-back
+500 power 1
+100 power 0
+2500 key l
+2500 key DOWN
+500 key DOWN
+500 key DOWN
+300 key RETURN
+12000 shot toon-forest
+300 move 20 200
+300 click
+8000 shot toon-forest-left
+500 power 1
+100 power 0
+2500 key l
+2500 key DOWN
+500 key DOWN
+500 key DOWN
+500 key DOWN
+300 key RETURN
+12000 shot toon-castle
+300 stick 100 60
+1300 stick 0 0
+300 pad A
+6000 shot toon-castle-right
+500 power 1
+100 power 0
+2500 key s
+2500 key DOWN
+500 key DOWN
+500 key DOWN
+500 key DOWN
+500 key DOWN
+500 key DOWN
+500 key RETURN
+1000 key c
+300 key RETURN
+4000 shot toon-saved
+500 power 1
+100 power 0
+2500 key l
+2500 key DOWN
+500 key DOWN
+500 key DOWN
+500 key DOWN
+500 key DOWN
+300 key RETURN
+12000 shot toon-dungeon
+12000 shot toon-dungeon2
+12000 shot toon-dungeon3
+0 quit

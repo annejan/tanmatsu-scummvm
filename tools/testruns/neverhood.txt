@@ -1,0 +1,49 @@
+# The free demo of The Neverhood ("big" demo), 640x480. Before the run:
+# /sd/scummvm/nevdemo has A.BLB and NEVDEMO.BLB (112 MB together), and
+# /sd/scummvm/data has neverhood.dat.
+sound 15
+game /scummvm/nevdemo
+4000 shot nev-logo
+2000 key SPACE
+3000 key SPACE
+3000 key SPACE
+6000 shot nev-room
+500 move 90 330
+500 click
+9000 click
+9000 click
+9000 click
+9000 shot nev-door
+500 move 575 350
+500 click
+10000 shot nev-hall
+4000 shot nev-hall2
+4000 shot nev-hall3
+500 move 320 240
+500 click
+2000 shot nev-fall
+4000 shot nev-floor
+500 power 1
+100 power 0
+2500 key s
+2500 key DOWN
+500 key DOWN
+500 key DOWN
+300 key RETURN
+1000 key n
+300 key RETURN
+4000 shot nev-saved
+500 move 555 370
+500 click
+8000 shot nev-exit
+500 click
+8000 shot nev-exit2
+500 power 1
+100 power 0
+2500 key l
+2500 key DOWN
+500 key DOWN
+500 key DOWN
+300 key RETURN
+8000 shot nev-loaded
+0 quit
