@@ -112,8 +112,11 @@ picture or for a key: what the badge has left.
 
 Thirteen more games ran on the badge by script for 0.9.0, one to three times
 each. The pictures, the log and the times were looked at afterwards. Nobody has
-played these games by hand on the badge yet, and nobody has judged their sound:
-the log says only that music and speech were played.
+played these thirteen by hand on the badge yet, and nobody has judged their sound:
+the log says only that music and speech were played. The last game in the table,
+the full version of The Neverhood, came with 0.9.1. It ran twice by script, and
+the owner also played it on the badge with a USB mouse: it looked and played
+well, and the short stop at the first step in a room did not feel long.
 
 | Game | Version | Seen in the run | First picture | Idle | Memory left |
 |---|---|---|---|---|---|
@@ -130,22 +133,24 @@ the log says only that music and speech were played.
 | Police Quest: Open Season | CD ([Steam](https://store.steampowered.com/app/494740/), Police Quest Collection) | New game, two places, a talk, saving and loading | 16 s | 38% | 19.2 MB |
 | Toonstruck | CD ([GOG](https://www.gog.com/en/game/toonstruck)) | Opening film, a new game, five places in both worlds, a talk, saving and loading | about 8 s | 36% | 8.3 MB |
 | The Neverhood | The free demo of 1997 only | Two rooms with their films, saving and loading | 5 s | 52% | 20.5 MB |
+| The Neverhood | The full game, from the original CD (English) | Opening film, the first two rooms and their puzzle, the way outside, the first house, saving and loading; from saved games also the hall with the texts and the disk player | 5 s | 50% | 18.1 MB |
 
 "First picture" is the time from the start of the app, which went straight to the
 game, to the game's own first picture. "Memory left" is the lowest free PSRAM of the run. King's Quest VII
 draws as fast as it can, 19 to 34 pictures a second in its rooms, so it is
 hardly ever idle. The first level of No Remorse has about 14 pictures a second,
 that of No Regret 15 to 18. Toonstruck has about 30 in its scenes and 15 in its
-films. In The Neverhood's demo the sound was late once, by about 20 ms, where a
-room loads.
+films. The Neverhood has about 20 in its rooms and 15 in its films. In its demo
+the sound was late once, by about 20 ms, where a room loads. In the two runs of
+the full game, 290 and 130 seconds, it was never late.
 
 Not tested:
 
-- **The full version of The Neverhood has not run on the badge yet**, only the
-  free demo has. On a PC the full game ran with this port's code: the opening
-  film, the first two rooms, the way outside, saving and loading, and each of its
-  241 places once.
-- No run of these games was longer than about four and a half minutes, and most
+- The Neverhood after its first house and the hall with the texts. On a PC each
+  of the full game's 241 places was loaded once with this port's code. On the
+  badge it was played with a mouse, not with the keys alone or a gamepad alone;
+  on a PC a script played its start, saved and loaded with a gamepad alone.
+- No scripted run of these games was longer than about five minutes, and most
   took one to two and a half. The later chapters, levels and films were not seen.
   On a PC, every scene of Toonstruck was loaded and drawn once.
 - A real gamepad. The scripts told the app that a stick moved or a button went
@@ -158,8 +163,9 @@ Not tested:
 - The scripts put their keys straight into ScummVM. Crusader's walking,
   running, jumping and rolling from the badge's own keyboard is new in 0.9.0 and
   was not in these runs.
-- The runs used test builds with a log. The release build of 0.9.0 has the
-  same code without it, and has not run on the badge yet.
+- The runs used test builds with a log. The release build has the same code
+  without it. That of 0.9.0 was started on the badge: it loaded all engines and
+  added 15 games to the list. That of 0.9.1 has not run there yet.
 - On the badge not at all: The Savage Empire and Martian Dreams (these start and
   play their opening in the PC version), the full version of I Have No Mouth,
   Ultima VI and Inherit the Earth.

@@ -5,8 +5,11 @@ The versions before 0.8.0 are in the messages of their commits and on the
 
 ## 0.9.1
 
-The Neverhood, full version (the original CD, English). It ran on a PC with this
-port's code, not on the badge yet:
+The full version of The Neverhood (the original CD, English) now ran on the
+badge: twice by script, and played by hand with a USB mouse. Before, only its
+free demo had run. The README has the figures and what was not tested.
+
+Mended in The Neverhood:
 
 - In each room the game loads the animation for the first step of a walk again,
   and stands still while it unpacks those 940 KB. Unpacking is now more than
