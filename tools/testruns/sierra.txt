@@ -1,6 +1,9 @@
 # Saving in a Sierra game with ScummVM's own menu, and the gamepad's buttons.
 # Space Quest 5, 320x200. Before the run: /sd/scummvm-test/saves has sq5.001
-# (Roger in the corridor) and no other sq5.*.
+# (Roger in the corridor) and no other sq5.*, and scummvm.ini has no line
+# gmm_save_enabled. After it there are sq5.002 (saved by keys) and two more:
+# one by pad with the game's own save (L1), one by pad with ScummVM's menu.
+# Their numbers depend on where the list stood.
 sound 15
 game /scummvm/sq5
 25000 shot sq5-start
@@ -33,7 +36,22 @@ game /scummvm/sq5
 1500 move 160 100
 1500 pad L1
 3000 shot sq5-padsave
-500 pad Y
+500 move 100 67
+700 pad A
+700 shot sq5-padpicked
+500 move 268 208
+700 pad A
+4000 shot sq5-padsaved
+500 pad START
+2500 move 160 76
+700 pad A
+2500 move 100 80
+700 pad A
+700 move 268 208
+700 pad A
+4000 shot sq5-padsaved2
+500 pad L1
+3000 pad Y
 1500 shot sq5-padclosed
 500 pad START
 2500 stick 0 -40

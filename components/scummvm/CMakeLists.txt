@@ -544,11 +544,14 @@ if(scummvm_plugins)
     set_source_files_properties(${lua_srcs} PROPERTIES COMPILE_OPTIONS "${scummvm_opts};-w;-O2")
     foreach(name ${scummvm_plugins})
         add_library(svm_plugin_${name} STATIC EXCLUDE_FROM_ALL ${plugin_srcs_${name}})
+        # A plugin with a changed header finds it before upstream's, in every
+        # one of its sources: also in those that are not changed themselves.
         set(first_include "")
-        if(name STREQUAL "ultima")
-            # The changed headers of Ultima VIII's engine, before upstream's.
-            set(first_include "-I${CMAKE_CURRENT_BINARY_DIR}/patched/engines;")
-        endif()
+        foreach(rel ${plugin_patched})
+            if(rel MATCHES "^engines/${name}/.*\\.h$")
+                set(first_include "-I${CMAKE_CURRENT_BINARY_DIR}/patched/engines;")
+            endif()
+        endforeach()
         set_source_files_properties(${plugin_srcs_${name}} PROPERTIES COMPILE_OPTIONS "${first_include}${scummvm_opts};-w;-O2")
         if(SCUMMVM_RELEASE)
             target_compile_definitions(svm_plugin_${name} PRIVATE SCUMMVM_RELEASE)
