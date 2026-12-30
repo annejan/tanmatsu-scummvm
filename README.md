@@ -14,7 +14,7 @@ There are twenty-seven:
 |---|---|
 | `scumm.plg` | The SCUMM games up to version 8: Monkey Island 1 to 3, Indiana Jones 3 and 4, Loom, Maniac Mansion, Zak McKracken, Day of the Tentacle, Sam & Max, Full Throttle, The Dig. Also the Humongous games (SCUMM HE): Putt-Putt, Freddi Fish, Pajama Sam, Spy Fox. |
 | `agi.plg` | Early Sierra games with a text parser: King's Quest 1 to 3, Space Quest 1 and 2, Police Quest 1, Leisure Suit Larry 1. |
-| `sci.plg` | Sierra SCI 0 to 1.1: King's Quest 4 to 6, Space Quest 3 to 5, Police Quest 2 and 3, Quest for Glory 1 to 3, the remakes. Also SCI32, the later games: Quest for Glory 4, King's Quest 7, Space Quest 6, Gabriel Knight, Police Quest 4. |
+| `sci.plg` | Sierra SCI 0 to 1.1: King's Quest 4 to 6, Space Quest 3 to 5, Police Quest 2 and 3, Quest for Glory 1 to 3, the remakes. Also SCI32, the later games: Quest for Glory 4, King's Quest 7, Space Quest 6, Gabriel Knight 1 and 2, Police Quest 4. |
 | `agos.plg` | Simon the Sorcerer 1 and 2, Elvira, Waxworks. |
 | `sky.plg` | Beneath a Steel Sky. |
 | `queen.plg` | Flight of the Amazon Queen. |
@@ -113,10 +113,12 @@ picture or for a key: what the badge has left.
 Thirteen more games ran on the badge by script for 0.9.0, one to three times
 each. The pictures, the log and the times were looked at afterwards. Nobody has
 played these thirteen by hand on the badge yet, and nobody has judged their sound:
-the log says only that music and speech were played. The last game in the table,
-the full version of The Neverhood, came with 0.9.1. It ran twice by script, and
+the log says only that music and speech were played. The full version of
+The Neverhood came with 0.9.1. It ran twice by script, and
 the owner also played it on the badge with a USB mouse: it looked and played
 well, and the short stop at the first step in a room did not feel long.
+Gabriel Knight 2 came with 0.9.2: one run by script of 251 seconds, which the
+owner watched and heard. It looked and sounded right.
 
 | Game | Version | Seen in the run | First picture | Idle | Memory left |
 |---|---|---|---|---|---|
@@ -134,6 +136,7 @@ well, and the short stop at the first step in a room did not feel long.
 | Toonstruck | CD ([GOG](https://www.gog.com/en/game/toonstruck)) | Opening film, a new game, five places in both worlds, a talk, saving and loading | about 8 s | 36% | 8.3 MB |
 | The Neverhood | The free demo of 1997 only | Two rooms with their films, saving and loading | 5 s | 52% | 20.5 MB |
 | The Neverhood | The full game, from the original CD (English) | Opening film, the first two rooms and their puzzle, the way outside, the first house, saving and loading; from saved games also the hall with the texts and the disk player | 5 s | 50% | 18.1 MB |
+| Gabriel Knight 2: The Beast Within | DOS ([Steam](https://store.steampowered.com/app/496760/)). A small set of 37 MB, made from the game, not the whole game | Menu, six films, the first room, the farm, saving and loading | 6 s | 29% | 17.7 MB |
 
 "First picture" is the time from the start of the app, which went straight to the
 game, to the game's own first picture. "Memory left" is the lowest free PSRAM of the run. King's Quest VII
@@ -142,10 +145,17 @@ hardly ever idle. The first level of No Remorse has about 14 pictures a second,
 that of No Regret 15 to 18. Toonstruck has about 30 in its scenes and 15 in its
 films. The Neverhood has about 20 in its rooms and 15 in its films. In its demo
 the sound was late once, by about 20 ms, where a room loads. In the two runs of
-the full game, 290 and 130 seconds, it was never late.
+the full game, 290 and 130 seconds, it was never late. Gabriel Knight 2 shows
+its films at their own speed, 10 pictures a second, and is idle for 60% of that
+time, in its heaviest film too. Its sound was never late.
 
 Not tested:
 
+- The whole of Gabriel Knight 2 on the badge. The set for the run had the
+  heaviest second and the highest average of its 763 films, under the names of
+  the first two, but no speech file. On a PC the whole game was played as far as
+  Munich, with this port's code. Its longest film, nearly ten minutes,
+  was shown there from start to end. A gamepad alone was tried on a PC, the keys alone were not.
 - The Neverhood after its first house and the hall with the texts. On a PC each
   of the full game's 241 places was loaded once with this port's code. On the
   badge it was played by hand with a mouse, with the keys alone and with a
@@ -156,8 +166,8 @@ Not tested:
 - Gamepads other than the one that The Neverhood was played with on 2026-12-30.
   In the scripted runs of the other games no gamepad was in the USB port: the
   scripts told the app that a stick moved or a button went down.
-- Saving from ScummVM's menu ran on the badge in Space Quest 5 only, of the
-  Sierra games that got it in 0.9.0. On a PC it was tried in ten of them: Space
+- Saving from ScummVM's menu ran on the badge in Space Quest 5 and Gabriel
+  Knight 2 only, of the later Sierra games. On a PC it was tried in ten more: Space
   Quest 1 (VGA), 4, 5 and 6, King's Quest V and VII, Quest for Glory 4, Police
   Quest 3 and 4, and Gabriel Knight. Every saved game was loaded again.
 - The scripts put their keys straight into ScummVM. Crusader's walking,
@@ -165,7 +175,7 @@ Not tested:
   was not in these runs.
 - The runs used test builds with a log. The release build has the same code
   without it. That of 0.9.0 was started on the badge: it loaded all engines and
-  added 15 games to the list. That of 0.9.1 has not run there yet.
+  added 15 games to the list. That of 0.9.2 has not run there yet.
 - On the badge not at all: The Savage Empire and Martian Dreams (these start and
   play their opening in the PC version), the full version of I Have No Mouth,
   Ultima VI and Inherit the Earth.
@@ -190,7 +200,7 @@ files of them go on the card is under [Game data](#game-data).
 | Police Quest | [Steam](https://store.steampowered.com/app/494740/), [GOG](https://www.gog.com/en/game/police_quest_collection) |
 | Quest for Glory 1 to 5 (5 does not play here) | [GOG](https://www.gog.com/en/game/quest_for_glory) |
 | Gabriel Knight: Sins of the Fathers | [Steam](https://store.steampowered.com/app/495700/), [GOG](https://www.gog.com/en/game/gabriel_knight_sins_of_the_fathers) |
-| Gabriel Knight 2: The Beast Within (on a PC only so far) | [Steam](https://store.steampowered.com/app/496760/), [GOG](https://www.gog.com/en/game/gabriel_knight_2_the_beast_within) |
+| Gabriel Knight 2: The Beast Within | [Steam](https://store.steampowered.com/app/496760/), [GOG](https://www.gog.com/en/game/gabriel_knight_2_the_beast_within) |
 | Zork | GOG: [Return to Zork](https://www.gog.com/en/game/return_to_zork), [Zork Nemesis](https://www.gog.com/en/game/zork_nemesis_the_forbidden_lands), [Grand Inquisitor](https://www.gog.com/en/game/zork_grand_inquisitor) |
 | Waxworks | [GOG](https://www.gog.com/en/game/waxworks) |
 | Eye of the Beholder 1 to 3 (3 does not play here) | [GOG](https://www.gog.com/en/game/forgotten_realms_the_archives_collection_one) |
@@ -354,16 +364,27 @@ Windows version in the folder `kq7` was not tried.
 
 ### Gabriel Knight 2
 
-Not on the badge yet: it was played on a PC with this port's code, from the
-opening film to Munich, with saving and loading. It needs 3.3 GB on the card,
-of which 2.9 GB are films. From Steam's folder `Gabriel Knight 2/GK2`, copy:
+It needs 3.3 GB on the card, of which 2.9 GB are films. From Steam's folder
+`Gabriel Knight 2/GK2`, copy these to a folder of their own in `/scummvm`:
 
 - the folders `MOVIES`, `PATCHES` and `ROBOT`;
 - `RESMAP.000`, `RESSCI.000`, `RESMAP.PAT` and `RESSCI.PAT`;
 - `RESOURCE.AUD` and `RESOURCE.SFX`.
 
-`DOSBOX`, the programs, the drivers and the manual can stay out. A click ends a
-film. ScummVM's menu can save in a room, but not during a film.
+`DOSBOX`, the programs, the drivers and the manual can stay out. ScummVM's table
+of versions has the same files for GOG's version, but that one was not tried.
+
+A click ends a film. ScummVM's menu can save in a room, but not during a film.
+What you load during a film comes when the film ends.
+
+### Films in the later Sierra games
+
+The later Sierra games (SCI32) show many films larger than they are: all those of
+Gabriel Knight 2, and the short ones in the DOS version of Gabriel Knight.
+ScummVM can smooth them ("Use high-quality video scaling" in the game's options).
+Up to 0.9.1 that was on. It is off now: counted on a PC it costs over 100 times
+the work of plain doubling, by our estimate too much for the badge. Where you
+switched it on yourself, it stays on.
 
 ### Crusader
 

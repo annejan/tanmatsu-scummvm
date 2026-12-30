@@ -3,6 +3,24 @@
 The versions before 0.8.0 are in the messages of their commits and on the
 [releases page](https://github.com/annejan/tanmatsu-scummvm/releases).
 
+## 0.9.2
+
+New game: Gabriel Knight 2, The Beast Within (`sci.plg`, the DOS version from
+Steam). It needs 3.3 GB on the card. A small set of 37 MB, made from the game,
+ran on the badge by script: its heaviest films, the first room, saving and
+loading. The whole game has not run on the badge yet, only its first part on a
+PC. The README has the figures, and the list of files to copy.
+
+Changed in the later Sierra games (SCI32):
+
+- "Use high-quality video scaling" is off, unless you switched it on yourself. It
+  smooths films that are shown larger than they are, and costs over 100 times
+  the work of plain doubling (counted on a PC). This changes the films of
+  Gabriel Knight 1 and 2 and of the Windows version of King's Quest VII. By
+  ScummVM's source it also reaches Phantasmagoria 1 and 2, Lighthouse, Leisure
+  Suit Larry 7, Police Quest: SWAT, RAMA, Shivers and Torin's Passage, where they
+  enlarge a film. Those have not been tried here.
+
 ## 0.9.1
 
 The full version of The Neverhood (the original CD, English) now ran on the
