@@ -110,7 +110,7 @@ picture or for a key: what the badge has left.
 | Little Big Adventure | Demo | Menu, intro, first room | 8%, it loads for 23 of the 61 seconds |
 | Little Big Adventure | Full game (Steam, see below) | Opening film, menu with the CD music, new game, walking in the first room, saving and loading | 7%, it loads for 28 of the 132 seconds |
 
-Seven more games ran on the badge by script for 0.8.1, one to three times
+Thirteen more games ran on the badge by script for 0.9.0, one to three times
 each. The pictures, the log and the times were looked at afterwards. Nobody has
 played these games by hand on the badge yet, and nobody has judged their sound:
 the log says only that music and speech were played.
@@ -124,31 +124,75 @@ the log says only that music and speech were played.
 | King's Quest VII | DOS 2.00b ([Steam](https://store.steampowered.com/app/10100/), King's Quest Collection) | Title, new game, the desert of chapter 1, walking; a second start with the saved game | 11 s | 3% | 17.8 MB |
 | Crusader: No Remorse | 1.21 ([GOG](https://www.gog.com/en/game/crusader_no_remorse)) | Films, first level: walking, weapon, quick save and load | 9 s | 6% | 14.8 MB |
 | Crusader: No Regret | 1.06 ([GOG](https://www.gog.com/en/game/crusader_no_regret)) | Film, first level: walking, weapon, quick save and load | 10 s | 13% | 14.6 MB |
+| Space Quest 5 | [Steam](https://store.steampowered.com/app/10110/), Space Quest Collection | One corridor: saving and loading in ScummVM's menu with keys, saving with a gamepad (by script) | 9 s | 65% | 23.6 MB |
+| Space Quest 6 | [Steam](https://store.steampowered.com/app/10110/), Space Quest Collection | New game, a second place, saving and loading | 8 s | 13 to 19% | 16.9 MB |
+| Gabriel Knight: Sins of the Fathers | CD, DOS ([Steam](https://store.steampowered.com/app/495700/)) | New game, the book shop, the map, the church, saving and loading | 22 s | 50% | 12.7 MB |
+| Police Quest: Open Season | CD ([Steam](https://store.steampowered.com/app/494740/), Police Quest Collection) | New game, two places, a talk, saving and loading | 16 s | 38% | 19.2 MB |
+| Toonstruck | CD ([GOG](https://www.gog.com/en/game/toonstruck)) | Opening film, a new game, five places in both worlds, a talk, saving and loading | about 8 s | 36% | 8.3 MB |
+| The Neverhood | The free demo of 1997 only | Two rooms with their films, saving and loading | 6 s | 57% | 20.5 MB |
 
 "First picture" is the time from the start of the app, which went straight to the
 game, to the game's own first picture. "Memory left" is the lowest free PSRAM of the run. King's Quest VII
 draws as fast as it can, 19 to 34 pictures a second in its rooms, so it is
 hardly ever idle. The first level of No Remorse has about 14 pictures a second,
-that of No Regret 15 to 18.
+that of No Regret 15 to 18. Toonstruck has about 30 in its scenes and 15 in its
+films.
 
 Not tested:
 
-- No run of these seven games was longer than about two and a half minutes. The
-  later chapters, levels and films were not seen.
+- **The full version of The Neverhood has never run in this port**, not on the
+  badge and not on a PC. Only the free demo has.
+- No run of these games was longer than about four and a half minutes, and most
+  took one to two and a half. The later chapters, levels and films were not seen.
+  On a PC, every scene of Toonstruck was loaded and drawn once.
+- A real gamepad. The scripts told the app that a stick moved or a button went
+  down: the pointer moved, the button clicked, and a game was saved. No gamepad
+  was in the USB port, so the part that reads one has not run with this app.
+- Saving from ScummVM's menu ran on the badge in Space Quest 5 only, of the
+  Sierra games that got it in 0.9.0. On a PC it was tried in ten of them: Space
+  Quest 1 (VGA), 4, 5 and 6, King's Quest V and VII, Quest for Glory 4, Police
+  Quest 3 and 4, and Gabriel Knight. Every saved game was loaded again.
 - The scripts put their keys straight into ScummVM. Crusader's walking,
-  running, jumping and rolling from the badge's own keyboard is new in 0.8.1 and
+  running, jumping and rolling from the badge's own keyboard is new in 0.9.0 and
   was not in these runs.
-- The runs used a test build with a log. The release build of 0.8.1 has the
+- The runs used test builds with a log. The release build of 0.9.0 has the
   same code without it, and has not run on the badge yet.
-- New after 0.8.1, played on the badge by script, four minutes at most:
-  Toonstruck (about 30 pictures a second in the scenes, 15 in the films, 8.3 MB
-  of memory left at the lowest) and the free demo of The Neverhood (first
-  picture after 5.5 seconds). The full Neverhood has not run at all.
-- Saving a Sierra game from ScummVM's menu has worked on a PC only.
 - On the badge not at all: The Savage Empire and Martian Dreams (these start and
   play their opening in the PC version), the full version of I Have No Mouth,
-  Ultima VI, Inherit the Earth, and the SCI32 games other than Quest for Glory 4
-  and King's Quest VII.
+  Ultima VI and Inherit the Earth.
+
+### Where to buy them
+
+The app has no game data. These shops sell games that this port plays. Which
+files of them go on the card is under [Game data](#game-data).
+
+| Games | Shop |
+|---|---|
+| Monkey Island 1 and 2, the Special Editions (they hold the classic games) | GOG [1](https://www.gog.com/en/game/the_secret_of_monkey_island_special_edition), [2](https://www.gog.com/en/game/monkey_island_2_special_edition_lechucks_revenge); Steam [1](https://store.steampowered.com/app/32360/), [2](https://store.steampowered.com/app/32460/) |
+| The Curse of Monkey Island | [GOG](https://www.gog.com/en/game/the_curse_of_monkey_island), [Steam](https://store.steampowered.com/app/730820/) |
+| Day of the Tentacle Remastered (it holds the classic game and Maniac Mansion) | [GOG](https://www.gog.com/en/game/day_of_the_tentacle_remastered), [Steam](https://store.steampowered.com/app/388210/) |
+| Indiana Jones and the Last Crusade | [GOG](https://www.gog.com/en/game/indiana_jones_and_the_last_crusade), [Steam](https://store.steampowered.com/app/32310/) |
+| Indiana Jones and the Fate of Atlantis | [GOG](https://www.gog.com/en/game/indiana_jones_and_the_fate_of_atlantis), [Steam](https://store.steampowered.com/app/6010/) |
+| Loom | [GOG](https://www.gog.com/en/game/loom), [Steam](https://store.steampowered.com/app/32340/) |
+| The Dig | [GOG](https://www.gog.com/en/game/the_dig), [Steam](https://store.steampowered.com/app/6040/) |
+| Sam & Max Hit the Road | [GOG](https://www.gog.com/en/game/sam_max_hit_the_road) |
+| King's Quest | [Steam](https://store.steampowered.com/app/10100/), the collection; GOG [1 to 3](https://www.gog.com/en/game/kings_quest_1_2_3), [4 to 6](https://www.gog.com/en/game/kings_quest_4_5_6), [7 and 8](https://www.gog.com/en/game/kings_quest_7_8) (8 does not play here) |
+| Space Quest | [Steam](https://store.steampowered.com/app/10110/), the collection; GOG [1 to 3](https://www.gog.com/en/game/space_quest_1_2_3), [4 to 6](https://www.gog.com/en/game/space_quest_4_5_6) |
+| Police Quest | [Steam](https://store.steampowered.com/app/494740/), [GOG](https://www.gog.com/en/game/police_quest_collection) |
+| Quest for Glory 1 to 5 (5 does not play here) | [GOG](https://www.gog.com/en/game/quest_for_glory) |
+| Gabriel Knight: Sins of the Fathers | [Steam](https://store.steampowered.com/app/495700/), [GOG](https://www.gog.com/en/game/gabriel_knight_sins_of_the_fathers) |
+| Zork | GOG: [Return to Zork](https://www.gog.com/en/game/return_to_zork), [Zork Nemesis](https://www.gog.com/en/game/zork_nemesis_the_forbidden_lands), [Grand Inquisitor](https://www.gog.com/en/game/zork_grand_inquisitor) |
+| Waxworks | [GOG](https://www.gog.com/en/game/waxworks) |
+| Eye of the Beholder 1 to 3 (3 does not play here) | [GOG](https://www.gog.com/en/game/forgotten_realms_the_archives_collection_one) |
+| Kyrandia | GOG [1](https://www.gog.com/en/game/legend_of_kyrandia), [2](https://www.gog.com/en/game/legend_of_kyrandia_hand_of_fate), [3](https://www.gog.com/en/game/legend_of_kyrandia_malcolms_revenge) |
+| Lands of Lore 1 and 2 (2 does not play here) | [GOG](https://www.gog.com/en/game/lands_of_lore_1_2) |
+| Ultima VIII | [GOG](https://www.gog.com/en/game/ultima_8_gold_edition) |
+| Crusader | GOG: [No Remorse](https://www.gog.com/en/game/crusader_no_remorse), [No Regret](https://www.gog.com/en/game/crusader_no_regret) |
+| I Have No Mouth, and I Must Scream | [GOG](https://www.gog.com/en/game/i_have_no_mouth_and_i_must_scream), [Steam](https://store.steampowered.com/app/245390/) |
+| Little Big Adventure | [Steam](https://store.steampowered.com/app/397330/), [GOG](https://www.gog.com/en/game/little_big_adventure); the Steam version was tried |
+| Toonstruck | [GOG](https://www.gog.com/en/game/toonstruck) |
+
+The Neverhood is in no shop that we know of.
 
 ### What is not there (yet)
 
@@ -324,7 +368,8 @@ ScummVM: the right one goes in `/scummvm/data`.
 
 ### The Neverhood
 
-This game is not in a shop. From the original CD, the engine needs `A.BLB`,
+This game is in no shop that we know of, and its full version has never run in
+this port: only the free demo has. From the original CD, the engine needs `A.BLB`,
 `C.BLB`, `HD.BLB`, `I.BLB`, `M.BLB`, `S.BLB` and `T.BLB`, in one folder or in a
 folder `DATA` in it. The free demo has `A.BLB` and `NEVDEMO.BLB`.
 
@@ -368,7 +413,7 @@ Controls
 | Letters, numbers | Typed text, for example names of saved games |
 | Volume keys | Volume |
 
-A USB mouse works too, and so does a USB gamepad:
+A USB mouse works too. A USB gamepad should, but only a script has tried it so far:
 
 | Gamepad | Does |
 |---|---|

@@ -3,13 +3,38 @@
 The versions before 0.8.0 are in the messages of their commits and on the
 [releases page](https://github.com/annejan/tanmatsu-scummvm/releases).
 
-## 0.8.1
+## 0.9.0
 
-No new engine. Seven more games ran on the badge by script, with the engines
-that 0.8.0 brought: The Legend of Kyrandia 1, 2 and 3, Lands of Lore, King's
-Quest VII, Crusader: No Remorse and Crusader: No Regret. The README has the
-figures, and how to put the files of these games on the card. What these
-runs showed is mended:
+There was no 0.8.1: what was meant for it is in this version. The README has
+the figures of every game that ran on the badge, what was not tested, and which
+files of a game go on the card.
+
+New games, each engine in a file of its own:
+
+- Toonstruck (`toon.plg`). It needs ScummVM's `toon.dat` in `/scummvm/data`: the
+  one that GOG ships with the game is too old. Its voices are read from the card
+  when they are spoken. ScummVM keeps them all in memory, which the badge does
+  not have.
+- The Neverhood (`neverhood.plg`), with `neverhood.dat` in `/scummvm/data`. Only
+  the free demo has run. We have no full version, so that one was never tried.
+
+Eleven games that had an engine already now ran on the badge by script: The
+Legend of Kyrandia 1, 2 and 3, Lands of Lore, King's Quest VII, Space Quest 5
+and 6, Gabriel Knight, Police Quest: Open Season, Crusader: No Remorse and
+Crusader: No Regret.
+
+Also new:
+
+- The Sierra games in `sci.plg` can be saved from ScummVM's menu. Before, the
+  menu only said that the game cannot be saved. It saves when you can play
+  on, and otherwise says what is in the way. `gmm_save_enabled=false` in
+  `/scummvm/scummvm.ini` turns it off.
+- A USB gamepad moves the pointer with its left stick, clicks with A and B, and
+  opens ScummVM's menu with Start. ScummVM's list of buttons for each game
+  works too, in the game's options under Keymaps. Only a script has tried this
+  so far, not a real gamepad.
+
+Mended:
 
 - The two Crusader games and Ultima VIII lost the first key after a menu or a
   film. A quick save (F1) as that first key saved nothing.
