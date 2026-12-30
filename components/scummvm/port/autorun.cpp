@@ -264,6 +264,44 @@ static void push_button(TanmatsuGraphicsManager* gfx, Common::Queue<Common::Even
     queue.push(e);
 }
 
+// The gamepad of the script, for autorun_pad().
+static usb_pad_t s_pad     = {0, 0, false, false, false, false, 128, 128};
+static int64_t   s_padUpUs = 0;  // when a tap ends
+
+static void press_pad(const char* name, bool down) {
+    static const struct {
+        const char* name;
+        uint32_t    bit;
+    } kButtons[] = {{"A", PAD_A},         {"B", PAD_B},   {"X", PAD_X},   {"Y", PAD_Y},   {"BACK", PAD_BACK},
+                    {"START", PAD_START}, {"L1", PAD_L1}, {"R1", PAD_R1}, {"L3", PAD_L3}, {"R3", PAD_R3}};
+    for (const auto& b : kButtons) {
+        if (!strcmp(b.name, name)) {
+            s_pad.buttons = down ? s_pad.buttons | b.bit : s_pad.buttons & ~b.bit;
+        }
+    }
+    if (!strcmp(name, "UP")) s_pad.up = down;
+    if (!strcmp(name, "DOWN")) s_pad.down = down;
+    if (!strcmp(name, "LEFT")) s_pad.left = down;
+    if (!strcmp(name, "RIGHT")) s_pad.right = down;
+}
+
+void autorun_pad(usb_pad_t* pad) {
+    if (s_padUpUs != 0 && esp_timer_get_time() >= s_padUpUs) {
+        s_padUpUs     = 0;
+        s_pad.buttons = 0;
+        s_pad.up = s_pad.down = s_pad.left = s_pad.right = false;
+    }
+    pad->buttons |= s_pad.buttons;
+    pad->up |= s_pad.up;
+    pad->down |= s_pad.down;
+    pad->left |= s_pad.left;
+    pad->right |= s_pad.right;
+    if (s_pad.lx != 128 || s_pad.ly != 128) {
+        pad->lx = s_pad.lx;
+        pad->ly = s_pad.ly;
+    }
+}
+
 // What changed since the last time: ScummVM's menu (or another dialog of its
 // own) over the game, and speech in the mixer.
 static void trace_changes(TanmatsuGraphicsManager* gfx) {
@@ -322,6 +360,16 @@ bool autorun_poll(TanmatsuGraphicsManager* gfx, Common::Queue<Common::Event>& qu
     } else if (!strcmp(s.cmd, "rclick")) {
         push_button(gfx, queue, Common::EVENT_RBUTTONDOWN);
         push_button(gfx, queue, Common::EVENT_RBUTTONUP);
+    } else if (!strcmp(s.cmd, "pad")) {
+        press_pad(s.arg, true);
+        s_padUpUs = now + 100000;
+    } else if (!strcmp(s.cmd, "paddown") || !strcmp(s.cmd, "padup")) {
+        press_pad(s.arg, s.cmd[3] == 'd');
+    } else if (!strcmp(s.cmd, "stick")) {
+        int x = 0, y = 0;
+        sscanf(s.arg, "%d %d", &x, &y);
+        s_pad.lx = (uint8_t)(128 + CLIP(x, -100, 100) * 127 / 100);
+        s_pad.ly = (uint8_t)(128 + CLIP(y, -100, 100) * 127 / 100);
     } else if (!strcmp(s.cmd, "shot")) {
         char path[96];
         snprintf(path, sizeof(path), SCUMMVM_DIR "/shot-%s.565", s.arg);

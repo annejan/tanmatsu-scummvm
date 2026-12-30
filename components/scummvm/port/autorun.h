@@ -13,6 +13,10 @@
 //   100 move 160 100     the pointer, in game pixels
 //   100 click            left button (rclick: right button)
 //   1000 shot title      the picture as it is shown, to shot-title.565
+//   0 pad A              a tap on a button of a gamepad: A B X Y BACK START L1
+//                        R1 L3 R3, or UP DOWN LEFT RIGHT for the d-pad
+//   0 paddown A          press and hold, until "padup A"
+//   0 stick 50 -100      the left stick, right and up, in percent (0 0: middle)
 //   0 quit               the end of this game's run
 //
 // A file can hold several games, each from its "game" line to the next. After
@@ -46,10 +50,14 @@
 #include "common/queue.h"
 
 #include "scummvm_tanmatsu.h"  // autorun_game() and the like
+#include "usb_mouse.h"
 
 class TanmatsuGraphicsManager;
 
 /// Queues what is due now. True when the run asks to quit.
 bool autorun_poll(TanmatsuGraphicsManager* gfx, Common::Queue<Common::Event>& queue);
+
+/// Adds the gamepad of the script to what a real one does.
+void autorun_pad(usb_pad_t* pad);
 
 #endif

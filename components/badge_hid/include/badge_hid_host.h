@@ -96,6 +96,7 @@ typedef struct {
     uint8_t  mouse_released;
     uint32_t gamepad_pressed;  ///< usage_buttons bits
     uint32_t gamepad_released;
+    uint32_t gamepad_changed;  ///< buttons.val bits that went down or up, cleared with the two above
 } badge_hid_state_t;
 
 /// @brief Copy out the latest state

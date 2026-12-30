@@ -16,6 +16,7 @@
 #include <time.h>
 
 #include "backends/events/default/default-events.h"
+#include "backends/keymapper/hardware-input.h"
 #include "backends/modular-backend.h"
 #include "backends/saves/default/default-saves.h"
 #include "backends/timer/default/default-timer.h"
@@ -59,6 +60,8 @@ public:
     void initBackend() override;
     bool pollEvent(Common::Event& event) override { return _events->pollEvent(event); }
 
+    Common::HardwareInputSet* getHardwareInputSet() override;
+
     Common::MutexInternal* createMutex() override { return createTanmatsuMutex(); }
     uint32                 getMillis(bool skipRecord = false) override {
         return (uint32)(esp_timer_get_time() / 1000);
@@ -82,6 +85,16 @@ private:
 
     TanmatsuEvents* _events = nullptr;
 };
+
+// The badge's keys, a USB mouse and a USB gamepad. The gamepad is always in
+// the set: it can be plugged in at any time.
+Common::HardwareInputSet* OSystem_Tanmatsu::getHardwareInputSet() {
+    Common::CompositeHardwareInputSet* set = new Common::CompositeHardwareInputSet();
+    set->addHardwareInputSet(new Common::MouseHardwareInputSet(Common::defaultMouseButtons));
+    set->addHardwareInputSet(new Common::KeyboardHardwareInputSet(Common::defaultKeys, Common::defaultModifiers));
+    set->addHardwareInputSet(new Common::JoystickHardwareInputSet(Common::defaultJoystickButtons, Common::defaultJoystickAxes));
+    return set;
+}
 
 void OSystem_Tanmatsu::timerTask(void* arg) {
     DefaultTimerManager* timers = (DefaultTimerManager*)arg;

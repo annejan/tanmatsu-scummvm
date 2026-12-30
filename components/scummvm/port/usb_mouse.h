@@ -21,6 +21,33 @@ void usb_mouse_start(void);
 // there is no mouse, or nothing changed.
 bool usb_mouse_poll(int* dx, int* dy, int* wheel, uint8_t* buttons, uint8_t* changed);
 
+// The buttons of a gamepad, by their place on the pad: A is the bottom one of
+// the four, B the right one, X the left one, Y the top one.
+enum {
+    PAD_A       = 1 << 0,
+    PAD_B       = 1 << 1,
+    PAD_X       = 1 << 2,
+    PAD_Y       = 1 << 3,
+    PAD_BACK    = 1 << 4,
+    PAD_START   = 1 << 5,
+    PAD_L1      = 1 << 6,
+    PAD_R1      = 1 << 7,
+    PAD_L3      = 1 << 8,
+    PAD_R3      = 1 << 9,
+    PAD_BUTTONS = 10,  // how many of them
+};
+
+typedef struct {
+    uint32_t buttons;  // PAD_ bits that are down
+    uint32_t changed;  // bits that went down or up since the last poll
+    bool     up, down, left, right;  // the d-pad alone
+    uint8_t  lx, ly;                 // the left stick, 128 in the middle
+} usb_pad_t;
+
+// What the gamepad does now. With no pad nothing is down, and the stick is
+// in the middle.
+void usb_pad_poll(usb_pad_t* pad);
+
 #ifdef __cplusplus
 }
 #endif

@@ -92,6 +92,7 @@ void badge_hid_take_state(badge_hid_state_t* out, bool mouse, bool gamepad) {
     if (gamepad) {
         hid_state.gamepad_pressed  = 0;
         hid_state.gamepad_released = 0;
+        hid_state.gamepad_changed  = 0;
     }
     taskEXIT_CRITICAL(&hid_state_lock);
 }
@@ -358,6 +359,7 @@ static void hid_host_generic_report_callback(const uint8_t* const data, const in
     hid_state.sequence++;
     hid_state.gamepad_pressed  |= rpt.usage_buttons & ~hid_state.gamepad.usage_buttons;
     hid_state.gamepad_released |= hid_state.gamepad.usage_buttons & ~rpt.usage_buttons;
+    hid_state.gamepad_changed  |= rpt.buttons.val ^ hid_state.gamepad.buttons.val;
     hid_state.gamepad_seen      = true;
     hid_state.gamepad           = rpt;
     taskEXIT_CRITICAL(&hid_state_lock);

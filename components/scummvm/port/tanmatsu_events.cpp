@@ -19,7 +19,15 @@
 // Letters, digits and punctuation come as the characters the keyboard
 // makes (the BSP's keyboard events, AltGr included); the other keys come
 // from the scancodes. A USB mouse (port/usb_mouse.c) works next to all
-// this.
+// this, and so does a USB gamepad:
+//
+//   left stick        moves the pointer (ScummVM's own "virtual mouse")
+//   d-pad             the badge's arrow keys: the pointer, or the arrow keys
+//                     in the games of kArrowKeyGames
+//   Start             ScummVM's menu
+//   the other buttons what the keymap of the game says; without one of its
+//                     own A and B are the mouse buttons, Y is Esc, and the
+//                     left shoulder button is F5
 
 #define FORBIDDEN_SYMBOL_ALLOW_ALL
 
@@ -68,6 +76,27 @@ void TanmatsuEvents::queueButton(Common::EventType type) {
     event.type  = type;
     event.mouse = _gfx->mousePos();
     _queue.push(event);
+}
+
+void TanmatsuEvents::queuePad(uint8_t button, bool down) {
+    Common::Event event;
+    event.type            = down ? Common::EVENT_JOYBUTTON_DOWN : Common::EVENT_JOYBUTTON_UP;
+    event.joystick.button = button;
+    _queue.push(event);
+}
+
+void TanmatsuEvents::queueAxis(uint8_t axis, int position) {
+    Common::Event event;
+    event.type              = Common::EVENT_JOYAXIS_MOTION;
+    event.joystick.axis     = axis;
+    event.joystick.position = position;
+    _queue.push(event);
+}
+
+// A byte of the stick, 128 in the middle, as ScummVM counts. The keymapper
+// takes the two directions of an axis apart, and 0 is the end of both.
+static int padAxis(uint8_t value) {
+    return CLIP(((int)value - 128) * 256, -32767, 32767);
 }
 
 void TanmatsuEvents::queueMouseMove() {
@@ -289,6 +318,10 @@ void TanmatsuEvents::pumpPointerKeys() {
     bsp_input_read_navigation_key(BSP_INPUT_NAVIGATION_KEY_DOWN, &down);
     bsp_input_read_navigation_key(BSP_INPUT_NAVIGATION_KEY_LEFT, &left);
     bsp_input_read_navigation_key(BSP_INPUT_NAVIGATION_KEY_RIGHT, &right);
+    up |= _pad.up;
+    down |= _pad.down;
+    left |= _pad.left;
+    right |= _pad.right;
     // The game id takes a lookup in the settings: only when an arrow is held.
     const bool any     = up || down || left || right;
     const bool asKeys  = any && !_gfx->isOverlayVisible() &&
@@ -373,12 +406,64 @@ void TanmatsuEvents::pumpMouse() {
     if (wheel < 0) queueButton(Common::EVENT_WHEELDOWN);
 }
 
+// A USB gamepad, for ScummVM's keymapper: it knows which button is what in
+// each game, and moves the pointer with the left stick. The d-pad goes with
+// the arrow keys (pumpPointerKeys).
+void TanmatsuEvents::pumpPad() {
+    usb_pad_poll(&_pad);
+#ifdef SCUMMVM_TEST
+    autorun_pad(&_pad);
+#endif
+    static const struct {
+        uint32_t bit;
+        uint8_t  button;
+    } kButtons[] = {
+        {PAD_A, Common::JOYSTICK_BUTTON_A},
+        {PAD_B, Common::JOYSTICK_BUTTON_B},
+        {PAD_X, Common::JOYSTICK_BUTTON_X},
+        {PAD_Y, Common::JOYSTICK_BUTTON_Y},
+        {PAD_BACK, Common::JOYSTICK_BUTTON_BACK},
+        {PAD_L1, Common::JOYSTICK_BUTTON_LEFT_SHOULDER},
+        {PAD_R1, Common::JOYSTICK_BUTTON_RIGHT_SHOULDER},
+        {PAD_L3, Common::JOYSTICK_BUTTON_LEFT_STICK},
+        {PAD_R3, Common::JOYSTICK_BUTTON_RIGHT_STICK},
+    };
+    // A button that changed and is as it was before did both, as in pumpMouse().
+    const uint32_t changed = _pad.changed | (_pad.buttons ^ _padButtons);
+    if ((changed & PAD_START) != 0 && ((_pad.buttons & PAD_START) != 0 || (_padButtons & PAD_START) == 0)) {
+        _menu.press(now_ms());
+    }
+    for (const auto& b : kButtons) {
+        if ((changed & b.bit) == 0) {
+            continue;
+        }
+        const bool was = (_padButtons & b.bit) != 0;
+        const bool now = (_pad.buttons & b.bit) != 0;
+        queuePad(b.button, !was);
+        if (was == now) {
+            queuePad(b.button, was);
+        }
+    }
+    _padButtons = _pad.buttons;
+
+    const int x = padAxis(_pad.lx), y = padAxis(_pad.ly);
+    if (x != _padX) {
+        queueAxis(Common::JOYSTICK_AXIS_LEFT_STICK_X, x);
+    }
+    if (y != _padY) {
+        queueAxis(Common::JOYSTICK_AXIS_LEFT_STICK_Y, y);
+    }
+    _padX = x;
+    _padY = y;
+}
+
 bool TanmatsuEvents::pollEvent(Common::Event& event) {
     // Every engine asks for events in its main loop: proof of life for the
     // stall watch (port/crashlog.c).
     crashlog_progress();
     if (_queue.empty()) {
         pumpKeyboard();
+        pumpPad();
         pumpPointerKeys();
         pumpMouse();
 #ifdef SCUMMVM_TEST

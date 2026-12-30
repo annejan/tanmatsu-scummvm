@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// USB mouse support through badge_hid (from konsool-HID). badge_hid keeps a
+// USB mouse and gamepad support through badge_hid (from konsool-HID). badge_hid keeps a
 // running total of how far the mouse moved and which buttons are down;
 // TanmatsuEvents::pumpMouse() (port/tanmatsu_events.cpp) asks for the changes. USB keyboards
 // go straight into the BSP's input queue, like the built-in one.
@@ -86,4 +86,46 @@ bool usb_mouse_poll(int* dx, int* dy, int* wheel, uint8_t* buttons, uint8_t* cha
     y        = state.mouse_y;
     scroll   = state.mouse_scroll;
     return true;
+}
+
+void usb_pad_poll(usb_pad_t* pad) {
+    static bool seen;
+
+    *pad = (usb_pad_t){.lx = 128, .ly = 128};
+    if (!started) {
+        return;
+    }
+    badge_hid_state_t state;
+    badge_hid_get_state(&state);
+    if (!state.gamepad_seen && state.gamepad_changed == 0) {
+        seen = false;
+        return;
+    }
+    if (state.gamepad_changed != 0) {
+        // Again, and now with the changes, which this clears.
+        badge_hid_take_state(&state, false, true);
+    }
+    if (state.gamepad_seen && !seen) {
+        ESP_LOGI(TAG, "Gamepad connected: %s %s", state.manufacturer, state.product);
+        seen = true;
+    }
+    const gamepad_report_t now  = state.gamepad;
+    gamepad_report_t       then = {0};
+    then.buttons.val            = state.gamepad_changed;
+#define BITS(r)                                                                                             \
+    ((r).buttons.a ? PAD_A : 0) | ((r).buttons.b ? PAD_B : 0) | ((r).buttons.x ? PAD_X : 0) |               \
+        ((r).buttons.y ? PAD_Y : 0) | ((r).buttons.select ? PAD_BACK : 0) | ((r).buttons.start ? PAD_START : 0) | \
+        ((r).buttons.l1 ? PAD_L1 : 0) | ((r).buttons.r1 ? PAD_R1 : 0) | ((r).buttons.l3 ? PAD_L3 : 0) |     \
+        ((r).buttons.r3 ? PAD_R3 : 0)
+    pad->buttons = BITS(now);
+    pad->changed = BITS(then);
+#undef BITS
+    pad->up    = now.dpad_up;
+    pad->down  = now.dpad_down;
+    pad->left  = now.dpad_left;
+    pad->right = now.dpad_right;
+    if (state.gamepad_seen) {
+        pad->lx = now.lx;
+        pad->ly = now.ly;
+    }
 }

@@ -20,6 +20,7 @@
 
 #include "menu_wait.h"
 #include "scummvm_tanmatsu.h"
+#include "usb_mouse.h"
 
 // ---- Files (tanmatsu_fs.cpp) ----
 
@@ -210,9 +211,12 @@ private:
     void pumpKeyboard();
     void pumpPointerKeys();
     void pumpMouse();
+    void pumpPad();
     void sendArrowKeys(const bool held[4]);
     void queueKey(Common::EventType type, Common::KeyCode code, uint16 ascii);
     void queueButton(Common::EventType type);
+    void queuePad(uint8_t button, bool down);
+    void queueAxis(uint8_t axis, int position);
 
     TanmatsuGraphicsManager*  _gfx;
     Common::Queue<Common::Event> _queue;
@@ -225,4 +229,7 @@ private:
     bool   _altHeld      = false;
     bool   _arrowSent[4] = {false, false, false, false};  // arrow keys that are down for the game
     uint8_t _mouseButtons = 0;  // of the USB mouse, at the last poll
+    usb_pad_t _pad = {};              // the gamepad, at the last poll
+    uint32_t  _padButtons = 0;        // its buttons that are down for the game
+    int       _padX = 0, _padY = 0;   // its left stick, as it was last sent
 };
