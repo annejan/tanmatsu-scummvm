@@ -38,6 +38,9 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "svm_plugin_head.h"
+#ifdef SCUMMVM_TEST
+#include "test_options.h"
+#endif
 
 static const char* TAG = "plugins";
 
@@ -321,6 +324,9 @@ class TanmatsuPluginProvider : public FilePluginProvider {
   public:
     // Every plugin of this app build, once per engine.
     PluginList getPlugins() override {
+#ifdef SCUMMVM_TEST
+        tanmatsu_detect_unknown_versions();
+#endif
         PluginList list;
         ScanJob*   job = new ScanJob;
         if (run_on_internal_stack(scan_job, job)) {

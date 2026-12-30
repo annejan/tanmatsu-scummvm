@@ -134,9 +134,6 @@ void OSystem_Tanmatsu::initBackend() {
     // A scripted run cannot answer "The game you are about to start is not
     // yet fully supported".
     ConfMan.setBool("enable_unsupported_game_warning", false, Common::ConfigManager::kTransientDomain);
-    // A small set of a game's files, made for one run, is in no list of known
-    // versions: let the engine look at the files itself.
-    ConfMan.setBool("always_run_fallback_detection_extern", true, Common::ConfigManager::kTransientDomain);
 #endif
 
     // Core 0: the timers are short, and core 1 has the audio and the
