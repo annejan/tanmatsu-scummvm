@@ -1,0 +1,74 @@
+# The Neverhood, the full game from the original CD, 640x480: the first two
+# rooms with their puzzle, the way outside and the first house there.
+# About 5 minutes (268 s of steps). Before the run:
+# /sd/scummvm/neverhood has a.blb, c.blb, hd.blb, i.blb, m.blb, s.blb and
+# t.blb (609 MB together), and /sd/scummvm/data has neverhood.dat.
+sound 15
+game /scummvm/neverhood
+4000 shot nvf-logo
+36000 shot nvf-film
+8000 shot nvf-film2
+1000 key SPACE
+8000 shot nvf-room
+500 move 90 330
+500 click
+9000 click
+9000 click
+9000 click
+9000 shot nvf-door
+500 move 575 350
+500 click
+14000 shot nvf-hall
+4000 move 320 240
+500 click
+9000 shot nvf-floor
+500 move 130 460
+300 click
+8000 move 190 420
+300 click
+6000 click
+6000 move 240 420
+300 click
+6000 move 280 420
+300 click
+6000 move 320 420
+300 click
+6000 move 360 420
+300 click
+7000 shot nvf-plant
+500 power 1
+100 power 0
+2500 key s
+2500 key DOWN
+500 key DOWN
+500 key DOWN
+300 key RETURN
+1000 key n
+300 key RETURN
+4000 shot nvf-saved
+500 move 376 187
+300 click
+14000 shot nvf-ring
+500 move 560 350
+300 click
+14000 shot nvf-outside
+500 move 320 300
+300 click
+10000 shot nvf-walk
+300 click
+12000 shot nvf-gate
+300 click
+9000 shot nvf-house
+500 power 1
+100 power 0
+2500 key l
+2500 key DOWN
+500 key DOWN
+500 key DOWN
+300 key RETURN
+8000 shot nvf-loaded
+500 key ESC
+4000 shot nvf-menu
+500 key ESC
+4000 shot nvf-back
+0 quit

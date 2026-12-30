@@ -141,8 +141,10 @@ room loads.
 
 Not tested:
 
-- **The full version of The Neverhood has never run in this port**, not on the
-  badge and not on a PC. Only the free demo has.
+- **The full version of The Neverhood has not run on the badge yet**, only the
+  free demo has. On a PC the full game ran with this port's code: the opening
+  film, the first two rooms, the way outside, saving and loading, and each of its
+  241 places once.
 - No run of these games was longer than about four and a half minutes, and most
   took one to two and a half. The later chapters, levels and films were not seen.
   On a PC, every scene of Toonstruck was loaded and drawn once.
@@ -369,10 +371,14 @@ ScummVM: the right one goes in `/scummvm/data`.
 
 ### The Neverhood
 
-This game is in no shop that we know of, and its full version has never run in
-this port: only the free demo has. From the original CD, the engine needs `A.BLB`,
-`C.BLB`, `HD.BLB`, `I.BLB`, `M.BLB`, `S.BLB` and `T.BLB`, in one folder or in a
-folder `DATA` in it. The free demo has `A.BLB` and `NEVDEMO.BLB`.
+This game is in no shop that we know of. From the original CD, copy the seven
+files in the folder `DATA` (`A.BLB`, `C.BLB`, `HD.BLB`, `I.BLB`, `M.BLB`, `S.BLB`
+and `T.BLB`, 609 MB) to a folder of their own in `/scummvm`. The free demo has
+`A.BLB` and `NEVDEMO.BLB`. Both need `neverhood.dat` in `/scummvm/data`.
+
+Esc, or Y on a gamepad, opens the game's own menu. Its buttons for saving and
+loading open ScummVM's list of saved games. The middle space bar, or B, skips a
+film.
 
 ### Discworld
 

@@ -1,0 +1,48 @@
+# The Neverhood, the full game: the hall with the texts and the disk player,
+# from saved games (neverhood.004, .005 and .006), which go in the folder for
+# saved games before the run. They are not in this repository. Do not run
+# neverhood-full.txt in between: it has a save of its own. About 2 minutes.
+sound 15
+game /scummvm/neverhood
+4000 key SPACE
+3000 key SPACE
+3000 key SPACE
+3000 key SPACE
+4000 key SPACE
+8000 power 1
+100 power 0
+2500 key l
+2500 key DOWN
+500 key DOWN
+500 key DOWN
+500 key DOWN
+500 key DOWN
+500 shot nvh-list
+300 key RETURN
+8000 shot nvh-hall
+500 move 630 420
+300 click
+14000 shot nvh-hall2
+300 click
+14000 shot nvh-hall3
+500 move 320 200
+300 click
+12000 shot nvh-text
+300 move 320 470
+6000 shot nvh-text2
+500 power 1
+100 power 0
+2500 key l
+2500 key DOWN
+500 key DOWN
+500 key DOWN
+500 key DOWN
+500 key DOWN
+500 key DOWN
+500 key DOWN
+300 key RETURN
+8000 move 310 350
+300 click
+3000 shot nvh-disk
+9000 shot nvh-disk2
+0 quit

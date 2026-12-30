@@ -3,6 +3,18 @@
 The versions before 0.8.0 are in the messages of their commits and on the
 [releases page](https://github.com/annejan/tanmatsu-scummvm/releases).
 
+## 0.9.1
+
+The Neverhood, full version (the original CD, English). It ran on a PC with this
+port's code, not on the badge yet:
+
+- In each room the game loads the animation for the first step of a walk again,
+  and stands still while it unpacks those 940 KB. Unpacking is now more than
+  four times as fast (measured on a PC), for every room and in the demo too.
+- A sound that started again before it had ended could play on from memory that
+  was no longer its own, when the room closed.
+- Loading a saved game kept the sounds of the room before it in memory.
+
 ## 0.9.0
 
 There was no 0.8.1: what was meant for it is in this version. The README has

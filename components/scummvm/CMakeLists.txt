@@ -427,6 +427,74 @@ patch_plugin_source(engines/neverhood/blbarchive.cpp "	header.id1 = _fd.readUint
 
 	header.id1 = _fd.readUint32LE();")
 
+# Its pictures and animations are packed. The animation for the first step of a
+# walk is 940 KB packed, it is loaded again in each room, and the game stands
+# still until it is there: unpack with tables, not bit by bit
+# (port/neverhood_unpack.inc).
+patch_plugin_source(engines/neverhood/blbarchive.cpp "namespace Neverhood {
+" "#include \"common/system.h\"
+
+namespace Neverhood {
+
+#include \"${CMAKE_CURRENT_LIST_DIR}/port/neverhood_unpack.inc\"
+")
+patch_plugin_source(engines/neverhood/blbarchive.cpp "		if (!Common::decompressDCL(&_fd, buffer, entry->diskSize, entry->size))" "		byte *packed = (byte *)malloc(entry->diskSize);
+		const uint32 start = g_system->getMillis();
+		bool done = packed && _fd.read(packed, entry->diskSize) == entry->diskSize;
+		const uint32 read = g_system->getMillis();
+		done = done && explodeBinary(packed, entry->diskSize, buffer, entry->size);
+#ifdef SCUMMVM_TEST
+		if (g_system->getMillis() - start > 60)
+			warning(\"%08X: %u bytes read in %u ms, unpacked to %u in %u ms\", entry->fileHash, entry->diskSize, read - start, entry->size, g_system->getMillis() - read);
+#endif
+		free(packed);
+		if (!done)
+			_fd.seek(entry->offset);
+		if (!done && !Common::decompressDCL(&_fd, buffer, entry->diskSize, entry->size))")
+
+# A sound that starts again before it ends plays twice, and the engine then
+# only knows the second one. When the room closes, the first one plays on from
+# memory that is free already (AddressSanitizer: room 1300:5). Keep them all,
+# to stop them all. After loading a game the sounds of the old room stayed in
+# memory for good: give those back too.
+patch_plugin_source(engines/neverhood/sound.h "	Audio::SoundHandle *_soundHandle;
+};
+
+class AudioResourceManMusicItem {" "	Audio::SoundHandle *_soundHandle;
+	Common::Array<Audio::SoundHandle> _olderHandles;
+};
+
+class AudioResourceManMusicItem {")
+patch_plugin_source(engines/neverhood/sound.cpp "		const byte *shiftValue = _resourceHandle.extData();
+		Common::MemoryReadStream *stream" "		for (int i = (int)_olderHandles.size() - 1; i >= 0; --i)
+			if (!_vm->_mixer->isSoundHandleActive(_olderHandles[i]))
+				_olderHandles.remove_at(i);
+		if (_vm->_mixer->isSoundHandleActive(*_soundHandle))
+			_olderHandles.push_back(*_soundHandle);
+		const byte *shiftValue = _resourceHandle.extData();
+		Common::MemoryReadStream *stream")
+patch_plugin_source(engines/neverhood/sound.cpp "		_vm->_mixer->stopHandle(*_soundHandle);
+	_vm->_res->unloadResource(_resourceHandle);" "		_vm->_mixer->stopHandle(*_soundHandle);
+	for (uint i = 0; i < _olderHandles.size(); ++i)
+		_vm->_mixer->stopHandle(_olderHandles[i]);
+	_olderHandles.clear();
+	_vm->_res->unloadResource(_resourceHandle);")
+patch_plugin_source(engines/neverhood/sound.cpp "			_soundItems[i]->stopSound();
+			delete _soundItems[i];
+			_soundItems[i] = NULL;
+		}
+	}
+}
+
+AudioResourceMan::~AudioResourceMan() {" "			_soundItems[i]->unloadSound();
+			delete _soundItems[i];
+			_soundItems[i] = NULL;
+		}
+	}
+}
+
+AudioResourceMan::~AudioResourceMan() {")
+
 # Files of ScummVM's core that only one engine uses: they are compiled into
 # its plugin, not into the app, which has no room for them (about 105 KB).
 # Which files these are: close the symbols of the app's library from the app
