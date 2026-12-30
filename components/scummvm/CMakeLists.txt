@@ -394,6 +394,16 @@ patch_plugin_source(engines/toon/audio.cpp "_audioPacks[1]->getStream(id);" "_au
 # engine then ends with "Unknown error". Take the file of the right version.
 patch_plugin_source(engines/toon/toon.cpp "	in.open(filename.c_str());\n" "	Common::ArchiveMemberList found;\n	SearchMan.listMatchingMembers(found, Common::Path(filename));\n	for (const auto &member : found) {\n		byte head[6];\n		in.close();\n		if (in.open(member->createReadStream(), filename) && in.read(head, 6) == 6 && head[4] == TOON_DAT_VER_MAJ && head[5] == TOON_DAT_VER_MIN)\n			break;\n	}\n	if (in.isOpen())\n		in.seek(0);\n")
 
+# The Sierra games: ScummVM's menu can save, at the places where the game
+# itself could (port/sci_saving.inc). Not by itself every five minutes: Quest
+# for Glory 3 and 4 use the place of that save for their own.
+patch_plugin_source(engines/sci/metaengine.cpp "bool SciEngine::canSaveGameStateCurrently(Common::U32String *msg) {\n	return\n		_features->canSaveFromGMM() &&\n		!_gamestate->executionStackBase &&\n		_guestAdditions->userHasControl();\n}" "#include \"${CMAKE_CURRENT_LIST_DIR}/port/sci_saving.inc\"")
+patch_plugin_source(engines/sci/metaengine.cpp "#include \"sci/engine/seg_manager.h\"" "#include \"sci/engine/seg_manager.h\"\n#include \"sci/engine/selector.h\"\n#include \"sci/engine/vm.h\"\n#include \"sci/graphics/animate.h\"")
+patch_plugin_source(engines/sci/sci.h "	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;" "	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;\n	bool canSaveAutosaveCurrently() override { return false; }")
+patch_plugin_source(engines/sci/detection_options.h "\"gmm_save_enabled\",\n			false," "\"gmm_save_enabled\",\n			true,")
+patch_plugin_source(engines/sci/detection_options.h "Allows saving via the GMM. WARNING: saves created via the GMM may be corrupted and unusable. Use at your own risk!" "ScummVM's menu can save when nothing else goes on in the game.")
+patch_plugin_source(engines/sci/detection_options.h "Enable saving via the GMM" "Save from ScummVM's menu")
+
 # Files of ScummVM's core that only one engine uses: they are compiled into
 # its plugin, not into the app, which has no room for them (about 105 KB).
 # Which files these are: close the symbols of the app's library from the app
